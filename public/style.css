@@ -1,0 +1,63 @@
+/* The Vibe Project — Buzzer ortak stil */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Press+Start+2P&display=swap');
+
+:root{
+  --bg0:#140d24; --bg1:#2a0f50; --bg2:#4a1670; --bg3:#140d28;
+  --ink:#ffffff; --muted:#b9aed6;
+  --cyan:#49c9f2; --cyan-soft:#96dcfa;
+  --pink:#ec2f7b; --yellow:#ffd84d;
+  --gold:#ffd84d; --silver:#d7dae6; --bronze:#e8a06a;
+  --card:rgba(255,255,255,.06); --card-br:rgba(255,255,255,.12);
+  --shadow:0 20px 60px rgba(0,0,0,.45);
+  --r:22px;
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0; color:var(--ink);
+  font-family:'Poppins',system-ui,sans-serif;
+  background:
+    radial-gradient(1200px 800px at 75% 25%, rgba(120,50,190,.55), transparent 60%),
+    radial-gradient(900px 700px at 15% 20%, rgba(40,120,190,.35), transparent 60%),
+    linear-gradient(160deg,var(--bg0),var(--bg1) 38%,var(--bg2) 62%,var(--bg3));
+  background-attachment:fixed;
+  min-height:100dvh;
+  overflow-x:hidden;
+}
+/* ince perspektif izgara zemini */
+body::after{
+  content:""; position:fixed; left:0; right:0; bottom:0; height:46vh; z-index:0; pointer-events:none;
+  background:
+    repeating-linear-gradient(90deg, rgba(150,90,210,.10) 0 1px, transparent 1px 7%),
+    repeating-linear-gradient(0deg, rgba(150,90,210,.10) 0 1px, transparent 1px 14%);
+  transform:perspective(420px) rotateX(58deg); transform-origin:bottom; opacity:.5;
+  mask-image:linear-gradient(to top, #000, transparent);
+}
+.wrap{position:relative; z-index:1}
+
+.eyebrow{font-family:'Press Start 2P',monospace; font-size:12px; letter-spacing:1px; color:var(--cyan-soft); text-transform:uppercase}
+.brandrow{display:flex; align-items:center; gap:12px}
+.brandrow img{width:40px; height:40px; object-fit:contain}
+.brandrow .t{font-weight:800; letter-spacing:.3px}
+.muted{color:var(--muted)}
+
+.btn{
+  border:0; cursor:pointer; font-family:inherit; font-weight:700; color:#140d24;
+  background:var(--cyan); border-radius:14px; padding:14px 20px; font-size:16px;
+  transition:transform .08s ease, filter .15s ease; box-shadow:0 8px 24px rgba(73,201,242,.35);
+}
+.btn:active{transform:translateY(2px)}
+.btn.sec{background:rgba(255,255,255,.1); color:#fff; box-shadow:none; border:1px solid var(--card-br)}
+.btn.warn{background:var(--pink); color:#fff; box-shadow:0 8px 24px rgba(236,47,123,.4)}
+.btn.gold{background:var(--yellow)}
+.btn:disabled{opacity:.4; cursor:not-allowed}
+
+.card{background:var(--card); border:1px solid var(--card-br); border-radius:var(--r); backdrop-filter:blur(8px)}
+
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes rise{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes flash{from{opacity:.0}50%{opacity:.9}to{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rise{animation:rise .35s ease both}
