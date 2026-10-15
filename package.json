@@ -1,12 +1,16 @@
 {
   "name": "vibe-buzzer",
-  "version": "1.0.0",
-  "description": "The Vibe Project - QuizNight canli buzzer sistemi",
+  "version": "2.2.0",
+  "description": "The Vibe Project - QuizNight canli yarisma sistemi (cevap yazma + buzzer)",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test": "node test/sim.mjs && node test/hardening.mjs",
+    "test:restart": "node test/restart-recovery.mjs",
+    "test:visual": "node test/visual.mjs",
+    "test:maxlen": "node test/maxlen.mjs"
   },
   "engines": {
     "node": ">=18"
@@ -15,5 +19,9 @@
     "express": "^4.19.2",
     "qrcode": "^1.5.3",
     "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.7.5",
+    "playwright": "^1.47.0"
   }
 }

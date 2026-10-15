@@ -1,90 +1,133 @@
-# The Vibe Project — QuizNight Buzzer
+# The Vibe Project — QuizNight Canlı Sistem
 
-Canlı buzzer sistemi. Her masa telefondan katılır, soru sorulunca en hızlı basan masalar
-sırayla projeksiyon ekranında görünür. Puanı sunucu tutmaz — sen sözlü cevabı alıp puanı
-kendin verirsin. Donanım yok, uygulama indirme yok; her şey tarayıcıda çalışır.
+İki modlu canlı yarışma sistemi. Donanım yok, uygulama indirme yok — her şey tarayıcıda.
+
+| Mod | Ne yapar |
+|-----|----------|
+| **✍️ Cevap Yazma** *(bu haftanın modu)* | Takımlar cevabı telefondan **yazar**. Kim ne kadar sürede ne yazmış, host "göster" diyene kadar projeksiyonda **görünmez** — kopya olmaz. |
+| **🔔 Buzzer** | En hızlı basan söz hakkını alır. Cevap sözlü verilir. (Rafta duruyor, istenince seçilir.) |
+
+Puanı sistem tutmaz; sunucu sözlü/yazılı cevabı değerlendirip puanı kendi verir.
 
 ## Üç ekran
 
 | Ekran | Adres | Kim açar |
 |-------|-------|----------|
-| **Oyuncu** | `/`        | Her masadan biri, telefondan (QR ile) |
-| **Sunum** | `/board`    | Projeksiyona bağlı laptop |
-| **Yönetici** | `/host`  | Sen (telefon ya da laptop), PIN ile |
+| **Oyuncu** | `/` | Her masadan biri, telefondan (QR ile) |
+| **Sunum** | `/board` | Projeksiyona bağlı laptop |
+| **Yönetici** | `/host` | Sunucu (telefon ya da laptop), PIN ile |
 
-## Kurulum (yerel test)
+## Etkinlik akışı (cevap yazma modu)
+
+1. Laptopta `/board`'u aç, projeksiyona tam ekran ver (F11). Dev QR çıkar.
+2. Her masadan biri QR'ı okutur, takım adını yazar. Bağlananlar ekranda görünür.
+3. Kendi telefonunda `/host`'u aç, PIN'i gir. Mod: **✍️ Cevap Yazma**.
+4. Soruyu mikrofonla oku → **SORUYU AÇ**. Telefonlarda cevap kutusu açılır, süre başlar.
+5. Projeksiyonda **sadece** "7 / 12 takım cevapladı" ve cevaplayan takımların isimleri görünür.
+   Cevap metni bu aşamada sunucudan projeksiyona hiç gönderilmez.
+6. Herkes yazınca → **KİLİTLE & GÖSTER**. Gönderim kapanır, projeksiyonda hıza göre sıralı
+   liste açılır: takım adı, cevabı, süresi. 6'şar takımlık sayfalar; host "Sonraki ▶" ile çevirir.
+7. Puanları sen verirsin. → **Sonraki Soru** ile temizle, devam et.
+
+Gece boyunca verilen bütün cevaplar süreleriyle kaydedilir; yönetici panelinden
+**CSV / JSON** olarak indirilebilir. Puan itirazı olursa yazılı kayıt elinde olur.
+
+## Kurulum (yerel)
 
 ```bash
 npm install
 npm start
 ```
 
-Sonra tarayıcıda:
 - Oyuncu: http://localhost:3000/
 - Sunum: http://localhost:3000/board
-- Yönetici: http://localhost:3000/host  (varsayılan PIN: `4826`)
+- Yönetici: http://localhost:3000/host (varsayılan PIN: `4826`)
 
-> Not: Websocket gerektirdiği için Vercel'in serverless yapısına **uygun değildir**.
-> Kalıcı sunucu tutan bir servise deploy et (aşağıda).
+Aynı wifi'deki telefonlar laptopun yerel adresine (`http://192.168.x.x:3000`) bağlanabilir.
+İnternet kesilse bile bu şekilde gece devam eder.
 
-## Buluta deploy (Render — ücretsiz, önerilen)
+## Buluta deploy (Railway)
 
-1. Projeyi bir GitHub reposuna at.
-2. [render.com](https://render.com) → **New → Web Service** → repoyu seç.
-3. Ayarlar:
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Environment → Add:** `HOST_PIN` = kendi belirlediğin PIN (örn. `1453`)
-4. Deploy bitince sana `https://xxxx.onrender.com` gibi bir adres verir.
-   - Oyuncular: `https://xxxx.onrender.com/`
-   - Sunum: `.../board`
-   - Yönetici: `.../host`
-
-> Railway de aynı şekilde çalışır (Start Command `npm start`). Ücretsiz Render servisi
-> uzun süre boşta kalınca uykuya geçer; etkinlikten ~5 dk önce bir kez açıp uyandır.
-
-## Ayarlar (ortam değişkenleri)
+Repo bağlı; `npm start` ile ayağa kalkar. Ortam değişkenleri:
 
 | Değişken | Varsayılan | Açıklama |
 |----------|-----------|----------|
-| `PORT` | 3000 | Sunucu portu (deploy servisi otomatik verir) |
-| `HOST_PIN` | `4826` | Yönetici paneli parolası (sayısal) — **mutlaka değiştir** |
+| `PORT` | 3000 | Deploy servisi otomatik verir |
+| `HOST_PIN` | `4826` | Yönetici PIN'i — **değiştir** |
 | `MAX_TABLES` | `60` | En fazla kaç masa katılabilir |
 
-## Etkinlikte kullanım akışı
+### Cevapların dışa aktarımı
 
-1. Laptopta `/board`'u aç, projeksiyona tam ekran ver (F11). Ekranda **dev QR kod** çıkar.
-2. Her masadan biri QR'ı okutup takım adını yazar. Bağlananlar projeksiyonda chip olarak görünür;
-   "X masa bağlı" sayısı dolunca başla. (QR ayrıca `/host`'ta da var.)
-3. Kendi telefonunda `/host`'u aç, PIN'i gir.
-4. Soruyu mikrofonla oku → **TURU AÇ (BAS!)**'a bas. Masaların butonu aktifleşir.
-5. Basanlar 🥇🥈🥉 sırayla ekrana düşer, birincisi büyük görünür. İlk masa sözlü cevap verir.
-   - Bildi → puanı sen (elle) verirsin.
-   - Bilemedi → sıradaki masaya söz verirsin (sırayı ekranda görüyorsun).
-6. **Sonraki Soru** → sıra temizlenir, yeni tura hazır. Böyle devam.
+Yönetici panelinde **CSV indir / JSON indir** butonları var. Doğrudan adresten de alınabilir:
 
-- **Basmayı Durdur:** basışı kapatır ama sırayı ekranda tutar (süre dolunca kullan).
-- **Tur açıkken "TURU AÇ" kilitlenir** ("BUZZER AÇIK") — yanlışlıkla sırayı silemezsin.
-- **Bağlantı kesilirse** oyuncu/yönetici otomatik yeniden bağlanır; kimse adını/yerini kaybetmez.
-- Her ekranın köşesinde 🟢/🔴 **bağlantı göstergesi** var.
+```
+/export?format=csv&token=<host oturum token'ı>
+/export?format=json&token=<host oturum token'ı>
+```
 
-## Adalet notu
+Geçerli host oturumu olmadan indirilemez. CSV, Excel'in Türkçe karakterleri doğru okuması
+için BOM ve noktalı virgül ayracıyla üretilir. Sütunlar: tur, mod, zaman, sıra, takım,
+cevap, saniye. Son 60 tur saklanır.
 
-Basış sırası, isteğin sunucuya **ulaştığı an** sunucu saatiyle damgalanır — telefonun
-saatine güvenilmez. Herkes aynı wifi'deyse adil olur. Kafenin wifi'si zayıfsa çok yakın
-iki basışta kendi gözlemine güven ("ikiniz berabereydiniz, siz cevaplayın"). İleride
-istenirse sunucuyu etkinlik yerinde (laptopta) çalıştıran "yerel mod" eklenebilir;
-bu, internet gecikmesini tamamen ortadan kaldırır.
+> Ücretsiz servisler uzun süre boşta kalınca uyur. Etkinlikten ~10 dk önce adresi bir kez aç.
 
-## Teknik
+## Tasarım kararları (neden böyle)
 
-- **Sunucu:** Node.js + Express + Socket.IO (tek servis, üç ekranı da sunar).
-- **İstemci:** çerçevesiz, hızlı yüklenen HTML/CSS/JS. Marka: The Vibe Project.
-- **Durum:** bellekte tutulur (sunucu yeniden başlayınca sıfırlanır — bir etkinlik = bir oturum).
-- Yeniden bağlanma: telefon kilitlenir/sayfa yenilenirse masa adı korunur (localStorage token).
+- **Süre sunucu saatiyle damgalanır.** Telefonun saatine güvenilmez; damga, isteğin sunucuya
+  ulaştığı andır. Herkes aynı wifi'deyse adil olur.
+- **Gönder = kesin.** Cevap düzenlenebilseydi herkes son saniyeye kadar bekler, hız ölçümü
+  anlamsızlaşırdı. Kutunun üstünde bu açıkça yazıyor.
+- **Enter göndermez**, sadece buton gönderir. Yanlışlıkla yarım cevap gitmesin diye.
+- **Cevaplar role göre kısılır.** Metin sunucudan oyunculara hiç gitmez; projeksiyona ancak
+  "göster" dendikten sonra gider. Tarayıcı konsolundan bakılsa bile veri orada değildir.
+- **Kendi kendini toparlar.** Sunucu yeniden başlarsa telefonlar ellerindeki token+isimle
+  geri gelir ve masalar otomatik yeniden kurulur; kimse QR'ı tekrar okutmaz.
+- **Sayfa başına 6 takım + otomatik sığdırma.** Liste ekrana sığmazsa orantılı küçülür;
+  6 takımın hepsi 120 karakterlik cevap yazsa bile 720p, 1080p ve 4:3'te taşma olmuyor.
+- **Bozuk mesaj sunucuyu düşüremez.** Gelen her alan tip kontrolünden geçer, her handler
+  sarmalanmıştır, beklenmedik istisna süreci öldürmez.
+- **PIN denemesi soket bazlı sınırlanır**, IP bazlı değil — kafede herkes aynı IP'den
+  görünebildiği için IP bazlı sınır host'un kendisini kilitleyebilirdi.
+- **Gönderimde zaman aşımı var.** Zayıf wifi'de buton sonsuza kadar "Gönderiliyor…" kalmaz,
+  "TEKRAR DENE"ye döner ve yazılan metin kutuda durur.
+- **Ekran uykusu engellenir.** Oyuncu telefonu soru beklerken kararmaz, projeksiyon laptopu
+  gece boyunca uyumaz (Screen Wake Lock). Desteklemeyen tarayıcıda sessizce devre dışı kalır.
+- **Her tur arşivlenir.** "Sonraki Soru"ya basınca cevaplar ekrandan silinir ama kayıttan
+  silinmez; dışa aktarımda hepsi durur.
 
-## Sonraki adımlar (ileride)
+## Testler
 
-- Klasik mod (A/B/C/D, otomatik puan)
-- Çoklu oda / etkinlik kodu
-- Yerel (çevrimdışı) mod
+```bash
+npm install
+bash test/restart.sh     # sunucuyu temiz başlat (test öncesi)
+npm test                 # işlevsel (34) + sertleştirme (14)
+npm run test:restart     # sunucuyu gerçekten kill -9 ile öldürüp toparlanmayı ölçer
+npm run test:visual      # mobil + projeksiyon, test/shots/ altına kare atar
+npm run test:maxlen      # 120 karakterlik uç durumda projeksiyon taşıyor mu
+```
+
+**sim.mjs (34)** — 15 takımın eş zamanlı cevabı, sıra numaralarında çakışma/atlama olmaması,
+sürelerin artan sırada olması, projeksiyona metin sızmaması, oyuncuya başkasının cevabının
+gitmemesi, çift gönderimin cevabı değiştirmemesi, boş/geç/eski-tur cevaplarının reddedilmesi,
+kopan masanın aynı token ile geri dönmesi, host komutlarının oyuncuya kapalı olması,
+buzzer modunun bozulmamış olması.
+
+**hardening.mjs (22)** — 325 bozuk mesaj karşısında sunucunun ayakta kalması, roundId
+zorunluluğu, host'un verdiği adın oyuncu yeniden bağlanınca geri dönmemesi, geçersiz host
+oturumunun ayırt edilmesi, sayaç paydasının bozulmaması, ACK kaybolsa bile oyuncunun
+cevabını öğrenmesi, PIN deneme sınırı (gerçek host'u kilitlemeden), yetki kontrolü,
+dışa aktarımın yetkisiz erişime kapalı olması ve CSV/JSON içeriğinin doğruluğu.
+
+**restart-recovery.mjs (12)** — etkinlik ortasında sunucu `kill -9` ile öldürülür; 5 telefon
+QR okutmadan kendiliğinden geri döner, takım adları korunur, host PIN ile tekrar girer,
+yeni tur sorunsuz çalışır. (Yarıda kalan turun cevapları bilinçli olarak silinir.)
+
+## Durum ve bilinen sınırlar
+
+Durum bellekte tutulur (bir etkinlik = bir oturum). Sunucu yeniden başlarsa:
+
+- Masalar telefonlardan **otomatik geri kurulur** (token ile), kimse QR okutmaz.
+- **Yarıda kalan turun cevapları silinir.** Bu bilinçli: sunucu kapalı turla açılır,
+  soruyu yeniden sorarsın. Testle doğrulanmıştır.
+
+Tek Node.js süreci için tasarlandı; birden fazla instance ile çalıştırma (durum paylaşılmaz).

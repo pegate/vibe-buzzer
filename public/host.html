@@ -8,7 +8,9 @@
 <link rel="icon" href="/logo.png" />
 <link rel="stylesheet" href="/style.css" />
 <style>
-  .host{max-width:720px; margin:0 auto; padding:20px 18px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:16px}
+  .host{max-width:760px; margin:0 auto;
+        padding:20px 18px calc(24px + env(safe-area-inset-bottom)); display:flex;
+        flex-direction:column; gap:16px}
   header{display:flex; align-items:center; justify-content:space-between; gap:10px}
   .bl{display:flex; align-items:center; gap:10px} .bl img{width:34px;height:34px} .bl b{font-weight:800}
   .conn{display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:var(--muted)}
@@ -18,35 +20,58 @@
   .login{margin-top:12vh; text-align:center; display:flex; flex-direction:column; gap:14px; align-items:center}
   .login h1{font-weight:900; font-size:26px; margin:0}
   .login input{font-family:inherit; font-size:26px; text-align:center; letter-spacing:8px; color:#fff;
-    background:rgba(255,255,255,.08); border:1.5px solid var(--card-br); border-radius:14px; padding:14px 18px; outline:none; width:200px}
+    background:rgba(255,255,255,.08); border:1.5px solid var(--card-br); border-radius:14px;
+    padding:14px 18px; outline:none; width:200px}
   .login input:focus{border-color:var(--cyan)}
 
-  .grid{display:flex; gap:12px}
+  .panel{padding:16px 18px}
+  .panel h3{margin:0 0 12px; font-size:13px; color:var(--muted); font-weight:700;
+            text-transform:uppercase; letter-spacing:.5px}
   .controls{display:flex; flex-direction:column; gap:12px}
+  .grid{display:flex; gap:12px}
+
+  .modes{display:flex; gap:10px}
+  .modes button{flex:1; padding:14px 10px; border-radius:14px; cursor:pointer; font-family:inherit;
+    font-weight:800; font-size:15px; color:#fff; background:rgba(255,255,255,.06);
+    border:1.5px solid var(--card-br)}
+  .modes button.on{background:rgba(73,201,242,.18); border-color:var(--cyan); color:#fff}
+  .modes button:disabled{opacity:.45; cursor:not-allowed}
+
   .big-open{padding:22px; font-size:21px; font-weight:900; width:100%}
-  .big-open:disabled{opacity:1; background:linear-gradient(90deg,rgba(255,216,77,.22),rgba(255,216,77,.06)); color:var(--yellow); border:1px solid rgba(255,216,77,.5); box-shadow:none}
+  .big-open:disabled{opacity:1; background:linear-gradient(90deg,rgba(255,216,77,.22),rgba(255,216,77,.06));
+    color:var(--yellow); border:1px solid rgba(255,216,77,.5); box-shadow:none}
+  .reveal{padding:20px; font-size:19px; font-weight:900; width:100%}
   .next{padding:18px; font-size:17px; width:100%}
 
-  .panel{padding:16px 18px}
-  .panel h3{margin:0 0 12px; font-size:13px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.5px}
+  .state-tag{font-size:13px; padding:5px 12px; border-radius:999px; font-weight:800}
+  .state-tag.open{background:rgba(255,216,77,.2); color:var(--yellow)}
+  .state-tag.idle{background:rgba(255,255,255,.1); color:var(--muted)}
+  .state-tag.rev{background:rgba(73,201,242,.2); color:var(--cyan-soft)}
+
+  .live{display:flex; flex-direction:column; gap:8px; max-height:46vh; overflow:auto}
+  .lo{display:flex; gap:12px; align-items:flex-start; padding:11px 14px; border-radius:12px;
+      background:rgba(255,255,255,.05)}
+  .lo .r{font-weight:900; width:34px; flex:none} .lo.p1 .r{color:var(--gold)}
+  .lo.p2 .r{color:var(--silver)} .lo.p3 .r{color:var(--bronze)}
+  .lo .mid{flex:1; min-width:0}
+  .lo .n{font-weight:700; font-size:13px; color:var(--cyan-soft)}
+  .lo .tx{font-weight:600; word-break:break-word; line-height:1.3; margin-top:1px}
+  .lo .m{font-size:12px; color:var(--muted); flex:none}
 
   .qr{display:flex; gap:16px; align-items:center}
   .qr img{width:120px; height:120px; border-radius:12px; background:#fff; padding:6px}
-  .qr .info{font-size:14px; color:var(--muted); word-break:break-all} .qr .info a{color:var(--cyan-soft)}
+  .qr .info{font-size:14px; color:var(--muted); word-break:break-all}
+  .qr .info a{color:var(--cyan-soft)}
 
-  .tables{display:flex; flex-direction:column; gap:8px; max-height:38vh; overflow:auto}
-  .trow{display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid var(--card-br)}
-  .trow .dot{width:9px;height:9px;border-radius:50%;background:#4ade80;flex:none} .trow .dot.off{background:#71717a}
+  .tables{display:flex; flex-direction:column; gap:8px; max-height:34vh; overflow:auto}
+  .trow{display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px;
+        background:rgba(255,255,255,.05); border:1px solid var(--card-br)}
+  .trow .dot{width:9px;height:9px;border-radius:50%;background:#4ade80;flex:none}
+  .trow .dot.off{background:#71717a}
   .trow .nm{flex:1; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .trow button{min-width:44px; min-height:40px; border-radius:10px; border:1px solid var(--card-br); background:rgba(255,255,255,.06); color:#fff; font-family:inherit; font-size:14px; cursor:pointer}
+  .trow button{min-width:44px; min-height:40px; border-radius:10px; border:1px solid var(--card-br);
+    background:rgba(255,255,255,.06); color:#fff; font-family:inherit; font-size:14px; cursor:pointer}
   .trow button.del{color:#ffb4c6; border-color:rgba(236,47,123,.4)}
-
-  .live-order{display:flex; flex-direction:column; gap:8px}
-  .lo{display:flex; gap:12px; align-items:center; padding:11px 14px; border-radius:12px; background:rgba(255,255,255,.05)}
-  .lo .r{font-weight:900; width:34px} .lo.p1 .r{color:var(--gold)} .lo.p2 .r{color:var(--silver)} .lo.p3 .r{color:var(--bronze)}
-  .lo .n{flex:1; font-weight:700} .lo .m{font-size:12px; color:var(--muted)}
-  .state-tag{font-size:13px; padding:5px 12px; border-radius:999px; font-weight:800}
-  .state-tag.open{background:rgba(255,216,77,.2); color:var(--yellow)} .state-tag.idle{background:rgba(255,255,255,.1); color:var(--muted)}
   .hide{display:none !important}
 </style>
 </head>
@@ -66,23 +91,53 @@
 
   <section id="panel" class="hide controls">
     <div class="panel card">
+      <h3>Mod</h3>
+      <div class="modes">
+        <button id="modeAnswer">✍️ Cevap Yazma</button>
+        <button id="modeBuzzer">🔔 Buzzer</button>
+      </div>
+      <div class="muted" id="modeNote" style="font-size:12px;margin-top:8px"></div>
+    </div>
+
+    <div class="panel card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
         <h3 style="margin:0">Tur Kontrolü</h3>
         <span class="state-tag idle" id="stateTag">KAPALI</span>
       </div>
-      <button class="btn big-open" id="openBtn">🟢 TURU AÇ (BAS!)</button>
+      <button class="btn big-open" id="openBtn">🟢 SORUYU AÇ</button>
+      <div style="margin-top:12px" id="answerCtl">
+        <button class="btn gold reveal" id="revealBtn">🔒 KİLİTLE &amp; GÖSTER</button>
+      </div>
+      <div style="margin-top:12px" id="buzzerCtl">
+        <button class="btn sec" style="width:100%;padding:18px" id="lockBtn">⏸ Basmayı Durdur</button>
+      </div>
       <div class="grid" style="margin-top:12px">
-        <button class="btn sec" id="lockBtn" style="flex:1">⏸ Basmayı Durdur</button>
-        <button class="btn warn next" id="nextBtn" style="flex:1">↻ Sonraki Soru</button>
+        <button class="btn warn next" id="nextBtn">↻ Sonraki Soru</button>
+      </div>
+      <div class="grid hide" style="margin-top:12px" id="pageCtl">
+        <button class="btn sec" style="flex:1" id="prevPage">◀ Önceki</button>
+        <div style="align-self:center;min-width:92px;text-align:center;font-weight:700" id="pageLbl">1 / 1</div>
+        <button class="btn sec" style="flex:1" id="nextPage">Sonraki ▶</button>
       </div>
     </div>
 
     <div class="panel card">
-      <h3>Canlı Basma Sırası</h3>
-      <div class="live-order" id="liveOrder"><div class="muted">Henüz basan yok.</div></div>
+      <h3 id="liveTtl">Gelen Cevaplar</h3>
+      <div class="live" id="liveList"><div class="muted">Henüz cevap yok.</div></div>
     </div>
 
-    <div class="panel card" id="qrPanel">
+    <div class="panel card">
+      <h3>Kayıt — <span id="savedCount">0</span> tur saklandı</h3>
+      <div class="grid">
+        <button class="btn sec" style="flex:1" id="csvBtn">⬇ CSV indir</button>
+        <button class="btn sec" style="flex:1" id="jsonBtn">⬇ JSON indir</button>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:8px">
+        Verilen tüm cevaplar süreleriyle birlikte kaydediliyor. Puan itirazında işine yarar.
+      </div>
+    </div>
+
+    <div class="panel card">
       <h3>Katılım QR Kodu</h3>
       <div class="qr">
         <img id="qrImg" alt="QR" />
@@ -102,11 +157,15 @@
 <script>
 const socket=io({reconnection:true}); const $=(s)=>document.querySelector(s);
 const login=$("#login"), panel=$("#panel"), pin=$("#pin"), loginErr=$("#loginErr");
-const openBtn=$("#openBtn"), lockBtn=$("#lockBtn"), nextBtn=$("#nextBtn");
-const stateTag=$("#stateTag"), liveOrder=$("#liveOrder"), tablesEl=$("#tables"), tcount=$("#tcount"), connLabel=$("#connLabel");
+const openBtn=$("#openBtn"), lockBtn=$("#lockBtn"), revealBtn=$("#revealBtn"), nextBtn=$("#nextBtn");
+const modeAnswer=$("#modeAnswer"), modeBuzzer=$("#modeBuzzer"), modeNote=$("#modeNote");
+const answerCtl=$("#answerCtl"), buzzerCtl=$("#buzzerCtl");
+const pageCtl=$("#pageCtl"), prevPage=$("#prevPage"), nextPage=$("#nextPage"), pageLbl=$("#pageLbl");
+const stateTag=$("#stateTag"), liveList=$("#liveList"), liveTtl=$("#liveTtl");
+const tablesEl=$("#tables"), tcount=$("#tcount"), connLabel=$("#connLabel");
 const conn=$("#conn"), connTxt=$("#connTxt");
 const medal=["🥇","🥈","🥉"];
-let authed=false;
+let cur={page:0,pageCount:1};
 function esc(s){return (s||"").replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 const HT={get t(){try{return sessionStorage.getItem('vibe_host')}catch{return null}},
           set t(v){try{sessionStorage.setItem('vibe_host',v)}catch{}}};
@@ -115,39 +174,104 @@ function setConn(ok){ conn.classList.toggle("off",!ok); connTxt.textContent=ok?"
 
 $("#loginBtn").onclick=()=>login_(pin.value);
 pin.addEventListener("keydown",e=>{if(e.key==="Enter")login_(pin.value)});
+function showLogin(msg){
+  // Oturum dustuyse paneli KAPAT — host bos butonlara basip durmasin.
+  try{ sessionStorage.removeItem('vibe_host'); }catch{}
+  panel.classList.add("hide"); login.classList.remove("hide");
+  loginErr.textContent = msg || ""; pin.value = ""; pin.focus();
+}
 function login_(pinVal, tokenVal){
   socket.emit("host:login",{pin:pinVal, token:tokenVal},(res)=>{
-    if(res&&res.ok){ authed=true; HT.t=res.token; login.classList.add("hide"); panel.classList.remove("hide"); loadQR(); }
-    else if(pinVal) loginErr.textContent=(res&&res.error)||"Hata";
+    if(res&&res.ok){
+      HT.t=res.token; loginErr.textContent="";
+      login.classList.add("hide"); panel.classList.remove("hide"); loadQR();
+      return;
+    }
+    // token ile otomatik giris basarisiz: sessizce yutma, PIN ekranina don
+    if(tokenVal && !pinVal){ showLogin("Oturum düştü, PIN'i tekrar gir."); return; }
+    loginErr.textContent=(res&&res.error)||"Hata";
   });
 }
-
-socket.on("connect", ()=>{ setConn(true);
-  if(HT.t){ login_(null, HT.t); }           // reconnect: token ile tekrar yetkilen
-});
+socket.on("connect", ()=>{ setConn(true); if(HT.t) login_(null, HT.t); });
 socket.on("disconnect", ()=>setConn(false));
+socket.io.on("reconnect_attempt", ()=>{ connTxt.textContent="Yeniden bağlanılıyor…"; });
 
-async function loadQR(){ const origin=location.origin+"/";
+async function loadQR(){
+  const origin=location.origin+"/";
   try{ const r=await fetch("/qr?text="+encodeURIComponent(origin)); const j=await r.json();
-    $("#qrImg").src=j.url; const a=$("#joinUrl"); a.textContent=origin; a.href=origin; }catch{} }
+    $("#qrImg").src=j.url; const a=$("#joinUrl"); a.textContent=origin; a.href=origin; }catch{}
+}
 
+modeAnswer.onclick=()=>socket.emit("host:setMode",{mode:"answer"});
+modeBuzzer.onclick=()=>socket.emit("host:setMode",{mode:"buzzer"});
 openBtn.onclick=()=>socket.emit("host:open");
 lockBtn.onclick=()=>socket.emit("host:lock");
-nextBtn.onclick=()=>{ socket.emit("host:next"); };
+revealBtn.onclick=()=>socket.emit("host:lockReveal",{roundId:cur.roundId});
+nextBtn.onclick=()=>{ if(confirm("Bu turu temizleyip sonraki soruya geçilsin mi?")) socket.emit("host:next",{roundId:cur.roundId}); };
+function download(fmt){
+  const t = HT.t;
+  if(!t){ alert("Önce PIN ile giriş yap."); return; }
+  const a=document.createElement("a");
+  a.href=`/export?format=${fmt}&token=${encodeURIComponent(t)}`;
+  a.download=""; document.body.appendChild(a); a.click(); a.remove();
+}
+$("#csvBtn").onclick=()=>download("csv");
+$("#jsonBtn").onclick=()=>download("json");
+
+prevPage.onclick=()=>socket.emit("host:page",{page:(cur.page||0)-1});
+nextPage.onclick=()=>socket.emit("host:page",{page:(cur.page||0)+1});
 
 socket.on("state",(st)=>{
-  const open=st.open;
-  stateTag.textContent = open? "AÇIK" : "KAPALI";
-  stateTag.className = "state-tag "+(open?"open":"idle");
-  // turu-ac guvenligi: acikken kilitli ("BUZZER AÇIK")
-  openBtn.disabled = open;
-  openBtn.textContent = open? "🟢 BUZZER AÇIK" : "🟢 TURU AÇ (BAS!)";
+  cur=st;
+  const isAnswer = st.mode==="answer";
 
-  liveOrder.innerHTML = (st.buzzes&&st.buzzes.length)
-    ? st.buzzes.map(b=>{const c=b.order<=3?`p${b.order}`:""; const r=b.order<=3?medal[b.order-1]:b.order+".";
-        return `<div class="lo ${c}"><div class="r">${r}</div><div class="n">${esc(b.name)}</div><div class="m">${(b.ms/1000).toFixed(2)} sn</div></div>`}).join("")
-    : `<div class="muted">Henüz basan yok.</div>`;
+  // mod secimi (tur acikken kilitli)
+  modeAnswer.classList.toggle("on", isAnswer);
+  modeBuzzer.classList.toggle("on", !isAnswer);
+  modeAnswer.disabled = st.open; modeBuzzer.disabled = st.open;
+  modeNote.textContent = st.open
+    ? "Tur açıkken mod değiştirilemez."
+    : (isAnswer ? "Takımlar cevabı yazıp gönderir; cevaplar sen açana kadar projeksiyonda görünmez."
+                : "En hızlı basan kazanır; cevaplar sözlü alınır.");
 
+  answerCtl.classList.toggle("hide", !isAnswer);
+  buzzerCtl.classList.toggle("hide", isAnswer);
+
+  // durum etiketi
+  if(st.open){ stateTag.textContent="AÇIK"; stateTag.className="state-tag open"; }
+  else if(st.revealed){ stateTag.textContent="GÖSTERİLDİ"; stateTag.className="state-tag rev"; }
+  else { stateTag.textContent="KAPALI"; stateTag.className="state-tag idle"; }
+
+  openBtn.disabled = st.open;
+  openBtn.textContent = st.open
+    ? (isAnswer ? `🟢 CEVAPLAR AÇIK — ${st.answered}/${st.connectedCount}` : "🟢 BUZZER AÇIK")
+    : "🟢 SORUYU AÇ";
+  revealBtn.disabled = !st.open && !st.answered;
+
+  // sayfa kontrolleri sadece sonuclar gosterilirken ve birden fazla sayfa varsa
+  const showPager = isAnswer && st.revealed && st.pageCount>1;
+  pageCtl.classList.toggle("hide", !showPager);
+  if(showPager){
+    pageLbl.textContent = `${(st.page||0)+1} / ${st.pageCount}`;
+    prevPage.disabled = (st.page||0)<=0;
+    nextPage.disabled = (st.page||0)>=st.pageCount-1;
+  }
+
+  // gelen cevaplar (host her zaman gorur)
+  liveTtl.textContent = isAnswer ? `Gelen Cevaplar (${st.answered})` : `Basma Sırası (${st.answered})`;
+  liveList.innerHTML = (st.entries&&st.entries.length)
+    ? st.entries.map(e=>{
+        const c=e.order<=3?`p${e.order}`:""; const r=e.order<=3?medal[e.order-1]:e.order+".";
+        const tx=e.text?`<div class="tx">${esc(e.text)}</div>`:"";
+        return `<div class="lo ${c}"><div class="r">${r}</div>
+                  <div class="mid"><div class="n">${esc(e.name)}</div>${tx}</div>
+                  <div class="m">${(e.ms/1000).toFixed(2)} sn</div></div>`;
+      }).join("")
+    : `<div class="muted">${isAnswer?"Henüz cevap yok.":"Henüz basan yok."}</div>`;
+
+  const sc=$("#savedCount"); if(sc) sc.textContent = st.savedRounds ?? 0;
+
+  // masalar
   connLabel.textContent = st.connectedCount+" bağlı"; tcount.textContent=st.totalCount;
   tablesEl.innerHTML = st.tables.length ? st.tables.map(t=>`
     <div class="trow"><span class="dot ${t.connected?"":"off"}"></span>
@@ -155,8 +279,10 @@ socket.on("state",(st)=>{
       <button data-rn="${t.id}" title="İsmi değiştir">✏️</button>
       <button class="del" data-del="${t.id}" title="Sil">Sil</button></div>`).join("")
     : `<div class="muted">Bağlı masa yok.</div>`;
-  tablesEl.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{ if(confirm("Bu masayı silmek istediğine emin misin?")) socket.emit("host:removeTable",{tableId:x.dataset.del}); });
-  tablesEl.querySelectorAll("[data-rn]").forEach(x=>x.onclick=()=>{ const n=prompt("Yeni takım adı:"); if(n&&n.trim()) socket.emit("host:renameTable",{tableId:x.dataset.rn,name:n.trim()}); });
+  tablesEl.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{
+    if(confirm("Bu masayı silmek istediğine emin misin?")) socket.emit("host:removeTable",{tableId:x.dataset.del}); });
+  tablesEl.querySelectorAll("[data-rn]").forEach(x=>x.onclick=()=>{
+    const n=prompt("Yeni takım adı:"); if(n&&n.trim()) socket.emit("host:renameTable",{tableId:x.dataset.rn,name:n.trim()}); });
 });
 </script>
 </body>

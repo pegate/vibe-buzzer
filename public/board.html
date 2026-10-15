@@ -7,61 +7,79 @@
 <link rel="icon" href="/logo.png" />
 <link rel="stylesheet" href="/style.css" />
 <style>
-  .board{min-height:100dvh; display:flex; flex-direction:column; padding:3.2vh 3.4vw}
-  header{display:flex; align-items:center; justify-content:space-between}
-  .bl{display:flex; align-items:center; gap:16px} .bl img{width:62px; height:62px}
+  .board{height:100dvh; max-height:100dvh; display:flex; flex-direction:column;
+         padding:2.6vh 3vw; overflow:hidden}
+  header{display:flex; align-items:center; justify-content:space-between; flex:none}
+  .bl{display:flex; align-items:center; gap:16px} .bl img{width:58px; height:58px}
   .bl .ttl{line-height:1.05}
-  .bl .ttl .s{font-family:'Press Start 2P'; font-size:14px; color:var(--cyan-soft)}
-  .bl .ttl .b{font-weight:900; font-size:30px}
-  .conn{font-size:20px; color:var(--muted); display:flex; align-items:center; gap:10px}
-  .conn b{color:#fff; font-size:26px}
+  .bl .ttl .s{font-family:'Press Start 2P'; font-size:13px; color:var(--cyan-soft)}
+  .bl .ttl .b{font-weight:900; font-size:28px}
+  .conn{font-size:19px; color:var(--muted); display:flex; align-items:center; gap:10px}
+  .conn b{color:#fff; font-size:25px}
   .conn .d{width:12px;height:12px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80}
   .conn.off .d{background:var(--pink)}
 
-  main{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.4vh; text-align:center}
+  main{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+       gap:2vh; text-align:center; min-height:0; overflow:hidden}
 
-  /* LOBBY: dev QR + takim chipleri */
-  .lobby{display:flex; flex-direction:column; align-items:center; gap:2.2vh; width:100%}
-  .lobby .big{font-family:'Press Start 2P'; font-size:30px; color:#fff}
-  .qrbox{background:#fff; padding:20px; border-radius:24px; box-shadow:0 20px 60px rgba(0,0,0,.45)}
-  .qrbox img{display:block; width:min(34vh,340px); height:min(34vh,340px)}
-  .join-hint{font-size:22px; color:var(--muted)} .join-hint b{color:var(--cyan-soft)}
-  .url{font-family:'Press Start 2P'; font-size:18px; color:#fff; background:rgba(255,255,255,.08); padding:10px 18px; border-radius:12px; border:1px solid var(--card-br)}
-  .chips{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:80vw}
-  .chip{padding:9px 16px; border-radius:999px; background:rgba(73,201,242,.14); border:1px solid rgba(73,201,242,.35); font-weight:700; font-size:18px}
+  /* --- LOBI --- */
+  .lobby{display:flex; flex-direction:column; align-items:center; gap:2vh; width:100%}
+  .lobby .big{font-family:'Press Start 2P'; font-size:28px; color:#fff}
+  .qrbox{background:#fff; padding:18px; border-radius:24px; box-shadow:var(--shadow)}
+  .qrbox img{display:block; width:min(32vh,320px); height:min(32vh,320px)}
+  .join-hint{font-size:21px; color:var(--muted)} .join-hint b{color:var(--cyan-soft)}
+  .url{font-family:'Press Start 2P'; font-size:17px; color:#fff; background:rgba(255,255,255,.08);
+       padding:10px 18px; border-radius:12px; border:1px solid var(--card-br)}
+  .chips{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:82vw}
+  .chip{padding:9px 16px; border-radius:999px; background:rgba(73,201,242,.14);
+        border:1px solid rgba(73,201,242,.35); font-weight:700; font-size:18px}
   .chip .c{color:var(--cyan)}
 
-  /* acik */
-  .open .head{font-family:'Press Start 2P'; font-size:30px; color:var(--yellow); margin-bottom:1vh}
-  .countbig{font-weight:900; font-size:12vw; line-height:1; background:linear-gradient(180deg,#fff,var(--cyan-soft)); -webkit-background-clip:text; background-clip:text; color:transparent; animation:pulse 1.1s infinite}
-  .open .hint{margin-top:2vh; font-size:22px; color:var(--muted)}
+  /* --- TUR ACIK (cevaplar gizli) --- */
+  .open{display:flex; flex-direction:column; align-items:center; gap:2.4vh; width:100%}
+  .open .head{font-family:'Press Start 2P'; font-size:26px; color:var(--yellow)}
+  .counter{font-weight:900; font-size:11vw; line-height:1;
+    background:linear-gradient(180deg,#fff,var(--cyan-soft));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
+  .counter .tot{font-size:.42em; color:var(--muted); -webkit-text-fill-color:var(--muted)}
+  .open .hint{font-size:21px; color:var(--muted)}
+  .arrived{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:86vw}
+  .ach{display:flex; align-items:center; gap:10px; padding:10px 18px; border-radius:999px;
+       background:rgba(255,216,77,.14); border:1px solid rgba(255,216,77,.4);
+       font-weight:800; font-size:20px; animation:pop .3s ease both}
+  .ach .n{font-family:'Press Start 2P'; font-size:13px; color:var(--yellow)}
 
-  /* sira */
-  .list{width:min(980px,88vw); display:flex; flex-direction:column; gap:14px}
-  .row{display:flex; align-items:center; gap:22px; padding:18px 28px; border-radius:18px; background:var(--card); border:1px solid var(--card-br); animation:rise .3s ease both}
-  .row .rank{font-weight:900; font-size:34px; width:72px; text-align:center}
-  .row .nm{font-weight:800; font-size:34px; flex:1; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .row .ms{font-family:'Press Start 2P'; font-size:14px; color:var(--muted)}
-  /* 1. sirayi belirgin buyut */
-  .row.p1{padding:26px 28px; background:linear-gradient(90deg,rgba(255,216,77,.28),rgba(255,216,77,.05)); border-color:rgba(255,216,77,.55)}
-  .row.p1 .rank{font-size:46px; color:var(--gold)} .row.p1 .nm{font-size:46px}
-  .row.p2 .rank{color:var(--silver)} .row.p3 .rank{color:var(--bronze)}
-  .more{font-size:20px; color:var(--muted); margin-top:.5vh}
-  .foto{display:inline-block; margin-left:10px; font-size:16px; color:var(--cyan-soft); font-family:'Press Start 2P'}
+  /* --- SONUCLAR --- */
+  .list{width:min(1500px,94vw); display:flex; flex-direction:column; gap:.9vh; min-height:0}
+  .row{display:flex; align-items:flex-start; gap:18px; padding:1.3vh 22px; border-radius:16px;
+       background:var(--card); border:1px solid var(--card-br); animation:rise .3s ease both; text-align:left}
+  .row .rank{font-weight:900; font-size:clamp(26px,3.2vh,40px); width:68px; flex:none; text-align:center}
+  .row .mid{flex:1; min-width:0}
+  .row .nm{font-weight:800; font-size:clamp(17px,2.1vh,24px); color:var(--cyan-soft)}
+  .row .tx{font-weight:800; font-size:clamp(20px,3.1vh,38px); line-height:1.18;
+           word-break:break-word; margin-top:2px}
+  .row .ms{font-family:'Press Start 2P'; font-size:clamp(11px,1.5vh,17px); color:var(--muted);
+           flex:none; padding-top:6px}
+  .row.p1{background:linear-gradient(90deg,rgba(255,216,77,.26),rgba(255,216,77,.05));
+          border-color:rgba(255,216,77,.55)}
+  .row.p1 .rank{color:var(--gold)} .row.p2 .rank{color:var(--silver)} .row.p3 .rank{color:var(--bronze)}
+  .pager{font-size:18px; color:var(--muted); flex:none}
+  .pager b{color:#fff}
+
   .hide{display:none !important}
-  @media (prefers-reduced-motion: reduce){ .countbig{animation:none} }
+  @media (prefers-reduced-motion: reduce){ .counter{animation:none} }
 </style>
 </head>
 <body>
 <div class="wrap board">
   <header>
     <div class="bl"><img src="/logo.png" alt="">
-      <div class="ttl"><div class="s">QUIZNIGHT</div><div class="b">BUZZER</div></div></div>
+      <div class="ttl"><div class="s">QUIZNIGHT</div><div class="b" id="modeTtl">CEVAP TURU</div></div></div>
     <div class="conn" id="conn"><span class="d"></span><span><b id="cc">0</b> masa bağlı</span></div>
   </header>
 
   <main>
-    <!-- LOBBY -->
+    <!-- LOBI -->
     <div class="lobby" id="lobbyView">
       <div class="big">KATILIM AÇIK</div>
       <div class="qrbox"><img id="qrImg" alt="QR" /></div>
@@ -70,56 +88,132 @@
       <div class="chips" id="chips"></div>
     </div>
 
-    <!-- tur acik, basan yok -->
+    <!-- TUR ACIK: cevaplar GIZLI, sadece sayac + gelen takim isimleri -->
     <div class="open hide" id="openView">
-      <div class="head">PARMAKLAR HAZIR!</div>
-      <div class="countbig">BAS!</div>
-      <div class="hint">Cevabı bilen masa butona bassın</div>
+      <div class="head" id="openHead">CEVAPLARINIZI YAZIN</div>
+      <div class="counter"><span id="ansCount">0</span><span class="tot"> / <span id="ansTotal">0</span></span></div>
+      <div class="hint" id="openHint">takım cevabını gönderdi</div>
+      <div class="arrived" id="arrived"></div>
     </div>
 
-    <!-- sira -->
+    <!-- SONUCLAR -->
     <div class="list hide" id="listView"></div>
+    <div class="pager hide" id="pager"></div>
   </main>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const socket=io({reconnection:true}); const $=(s)=>document.querySelector(s);
-const cc=$("#cc"), conn=$("#conn");
-const lobbyView=$("#lobbyView"), openView=$("#openView"), listView=$("#listView"), chips=$("#chips");
-const medal=["🥇","🥈","🥉"]; const MAX_SHOW=6;
+const socket=io({reconnection:true});
+const $=(s)=>document.querySelector(s);
+const cc=$("#cc"), conn=$("#conn"), modeTtl=$("#modeTtl");
+const lobbyView=$("#lobbyView"), openView=$("#openView"), listView=$("#listView"), pager=$("#pager");
+const chips=$("#chips"), arrived=$("#arrived");
+const ansCount=$("#ansCount"), ansTotal=$("#ansTotal"), openHead=$("#openHead"), openHint=$("#openHint");
+const medal=["🥇","🥈","🥉"];
 function esc(s){return (s||"").replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 
 socket.on("connect", ()=>{ conn.classList.remove("off"); socket.emit("board:hello"); });
 socket.on("disconnect", ()=>conn.classList.add("off"));
 
-async function loadQR(){ const origin=location.origin+"/";
-  try{ const r=await fetch("/qr?text="+encodeURIComponent(origin)); const j=await r.json();
-    $("#qrImg").src=j.url; $("#url").textContent=location.host; }catch{} }
+async function loadQR(){
+  const origin=location.origin+"/";
+  try{
+    const r=await fetch("/qr?text="+encodeURIComponent(origin));
+    const j=await r.json();
+    $("#qrImg").src=j.url; $("#url").textContent=location.host;
+  }catch{}
+}
 loadQR();
+
+// Ekran uykusunu engelle: oyuncu soru beklerken telefon kararmasin,
+// projeksiyon laptopu gece boyunca uyumasin. Desteklenmiyorsa sessizce gecer.
+let _wl=null;
+async function keepAwake(){
+  try{
+    if(!("wakeLock" in navigator)) return;
+    if(_wl && !_wl.released) return;
+    _wl = await navigator.wakeLock.request("screen");
+    _wl.addEventListener("release", ()=>{ _wl=null; });
+  }catch{}
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") keepAwake(); });
+
+keepAwake();
+document.addEventListener("click", keepAwake, { once:true });
 
 function render(st){
   cc.textContent=st.connectedCount;
-  const any=st.buzzes&&st.buzzes.length;
-  lobbyView.classList.toggle("hide", st.open||any);
-  openView.classList.toggle("hide", !(st.open&&!any));
-  listView.classList.toggle("hide", !any);
+  modeTtl.textContent = st.mode==="buzzer" ? "BUZZER" : "CEVAP TURU";
 
-  if(!st.open && !any){
-    chips.innerHTML = st.tables.filter(t=>t.connected).map(t=>`<span class="chip"><span class="c">✓</span> ${esc(t.name)}</span>`).join("");
+  const any = st.entries && st.entries.length;
+  const showResults = st.mode==="buzzer" ? !!any : (st.revealed && any);
+  const showOpen    = st.mode==="buzzer" ? (st.open && !any) : st.open;
+  const showLobby   = !showResults && !showOpen;
+
+  lobbyView.classList.toggle("hide", !showLobby);
+  openView.classList.toggle("hide", !showOpen);
+  listView.classList.toggle("hide", !showResults);
+  pager.classList.toggle("hide", !(showResults && st.pageCount>1));
+
+  if(showLobby){
+    chips.innerHTML = st.tables.filter(t=>t.connected)
+      .map(t=>`<span class="chip"><span class="c">✓</span> ${esc(t.name)}</span>`).join("");
   }
-  if(any){
-    const shown=st.buzzes.slice(0,MAX_SHOW);
-    const rest=st.buzzes.length-shown.length;
-    const close = st.buzzes.length>=2 && (st.buzzes[1].ms - st.buzzes[0].ms) < 50;
-    listView.innerHTML = shown.map((b,i)=>{
-      const cls=b.order<=3?`p${b.order}`:""; const r=b.order<=3?medal[b.order-1]:b.order+".";
-      const foto = (i===0 && close) ? `<span class="foto">⚡ ÇOK YAKIN</span>` : "";
-      return `<div class="row ${cls}"><div class="rank">${r}</div>
-        <div class="nm">${esc(b.name)}${foto}</div><div class="ms">${(b.ms/1000).toFixed(2)} sn</div></div>`;
-    }).join("") + (rest>0?`<div class="more">+${rest} takım daha bastı</div>`:"");
+
+  if(showOpen){
+    if(st.mode==="buzzer"){
+      openHead.textContent="PARMAKLAR HAZIR!";
+      ansCount.textContent="BAS!"; ansTotal.parentElement.style.display="none";
+      openHint.textContent="Cevabı bilen masa butona bassın";
+      arrived.innerHTML="";
+    }else{
+      openHead.textContent="CEVABINIZI YAZIN";
+      ansTotal.parentElement.style.display="";
+      ansCount.textContent=st.answered;
+      ansTotal.textContent=st.expected;
+      openHint.textContent="takım cevabını gönderdi";
+      // sadece isim + sira; cevap metni sunucudan buraya hic gelmiyor
+      arrived.innerHTML = st.entries.map(e=>
+        `<span class="ach"><span class="n">${e.order}</span> ${esc(e.name)}</span>`).join("");
+    }
+  }
+
+  if(showResults){
+    const start = (st.page||0)*st.pageSize;
+    const shown = st.entries.slice(start, start+st.pageSize);
+    listView.innerHTML = shown.map(e=>{
+      const cls = e.order<=3 ? `p${e.order}` : "";
+      const r   = e.order<=3 ? medal[e.order-1] : e.order+".";
+      const tx  = e.text ? `<div class="tx">${esc(e.text)}</div>` : "";
+      return `<div class="row ${cls}">
+        <div class="rank">${r}</div>
+        <div class="mid"><div class="nm">${esc(e.name)}</div>${tx}</div>
+        <div class="ms">${(e.ms/1000).toFixed(2)} sn</div>
+      </div>`;
+    }).join("");
+    if(st.pageCount>1) pager.innerHTML = `Sayfa <b>${(st.page||0)+1}</b> / ${st.pageCount}`;
+    fitList();
   }
 }
+
+// Uzun cevaplarda liste ekrana sigmayabiliyor; sigmazsa orantili kucultuyoruz.
+// Boylece sayfa basina takim sayisini dusurmek zorunda kalmiyoruz.
+function fitList(){
+  const main = document.querySelector("main");
+  if(!main || listView.classList.contains("hide")) return;
+  listView.style.transform = "none";
+  requestAnimationFrame(()=>{
+    const avail = main.clientHeight - (pager.classList.contains("hide") ? 8 : 44);
+    const need  = listView.scrollHeight;
+    if(need > avail && need > 0){
+      const k = Math.max(0.55, avail / need);
+      listView.style.transformOrigin = "center center";
+      listView.style.transform = `scale(${k})`;
+    }
+  });
+}
+window.addEventListener("resize", fitList);
 socket.on("state", render);
 </script>
 </body>
