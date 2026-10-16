@@ -280,7 +280,7 @@ socket.on("state",(st)=>{
       <button class="del" data-del="${t.id}" title="Sil">Sil</button></div>`).join("")
     : `<div class="muted">Bağlı masa yok.</div>`;
   tablesEl.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{
-    if(confirm("Bu masayı silmek istediğine emin misin?")) socket.emit("host:removeTable",{tableId:x.dataset.del}); });
+    if(confirm("Bu masayı silmek istediğine emin misin?")) socket.emit("host:removeTable",{tableId:x.dataset.del},(res)=>{ if(res&&!res.ok) alert(res.error||"Masa silinemedi"); }); });
   tablesEl.querySelectorAll("[data-rn]").forEach(x=>x.onclick=()=>{
     const n=prompt("Yeni takım adı:"); if(n&&n.trim()) socket.emit("host:renameTable",{tableId:x.dataset.rn,name:n.trim()}); });
 });

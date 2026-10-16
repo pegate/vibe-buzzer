@@ -1,6 +1,6 @@
 {
   "name": "vibe-buzzer",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "The Vibe Project - QuizNight canli yarisma sistemi (cevap yazma + buzzer)",
   "type": "module",
   "main": "server.js",

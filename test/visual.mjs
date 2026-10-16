@@ -25,8 +25,9 @@ const browser = await chromium.launch({ executablePath: EXEC });
 
 // --- arka planda birkac takim + host (ekranlar dolu gorunsun)
 const host = await connect();
-await emit(host, "host:login", { pin: PIN });
-await emit(host, "host:next");
+let hs = null; host.on("state", (st) => { hs = st; });
+await emit(host, "host:login", { pin: PIN }); await sleep(150);
+await emit(host, "host:next", { roundId: hs.roundId });
 await emit(host, "host:setMode", { mode: "answer" });
 
 const bots = [];
@@ -107,7 +108,7 @@ const hasNames = await pB.evaluate(() => document.body.innerText.includes("Ziyag
 check(hasNames, "tur açıkken projeksiyonda takım isimleri görünüyor");
 
 // ================================================= 5) PROJEKSIYON — goster
-await emit(host, "host:lockReveal"); await sleep(700);
+await emit(host, "host:lockReveal", { roundId: hs.roundId }); await sleep(700);
 await pB.screenshot({ path: OUT + "08-projeksiyon-sonuclar.png" });
 const shown = await pB.evaluate(() => document.body.innerText.includes("cevabı burada"));
 check(shown, "⚑ göster dendikten sonra projeksiyonda cevaplar görünüyor");
@@ -131,7 +132,7 @@ const hostSeesText = await pH.evaluate(() => document.body.innerText.includes("c
 check(hostSeesText, "yönetici cevap metinlerini görüyor");
 
 // lobi gorunumu
-await emit(host, "host:next"); await sleep(700);
+await emit(host, "host:next", { roundId: hs.roundId }); await sleep(700);
 await pB.screenshot({ path: OUT + "11-projeksiyon-lobi.png" });
 
 console.log(`\n  ${problems.length ? problems.length + " sorun" : "görsel kontroller temiz"}\n`);

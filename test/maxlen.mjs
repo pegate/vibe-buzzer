@@ -6,8 +6,8 @@ const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const emit=(s,e,d)=>new Promise(r=>s.emit(e,d,r));
 const conn=()=>new Promise(r=>{const s=io(BASE,{transports:["websocket"]});s.on("connect",()=>r(s));});
 const LONG="a".repeat(0)+"bu cevap tam yüz yirmi karakter uzunluğunda olsun diye özellikle uzatılmış bir metindir evet gerçekten çok uzun".slice(0,120);
-const host=await conn(); await emit(host,"host:login",{pin:PIN});
-await emit(host,"host:next"); await emit(host,"host:setMode",{mode:"answer"});
+const host=await conn(); let hs=null; host.on("state",(st)=>{hs=st;}); await emit(host,"host:login",{pin:PIN}); await sleep(150);
+await emit(host,"host:next",{roundId:hs.roundId}); await emit(host,"host:setMode",{mode:"answer"});
 const ps=[]; for(let i=0;i<8;i++){const s=await conn(); await emit(s,"join",{name:`Uzun İsimli Takım ${i+1}`}); ps.push(s);}
 await sleep(300);
 const o=await emit(host,"host:open");

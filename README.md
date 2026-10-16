@@ -84,6 +84,10 @@ cevap, saniye. Son 60 tur saklanır.
   geri gelir ve masalar otomatik yeniden kurulur; kimse QR'ı tekrar okutmaz.
 - **Sayfa başına 6 takım + otomatik sığdırma.** Liste ekrana sığmazsa orantılı küçülür;
   6 takımın hepsi 120 karakterlik cevap yazsa bile 720p, 1080p ve 4:3'te taşma olmuyor.
+- **Bir soket tek rolde, tek odada durur.** Önce board sonra oyuncu olan soket eski odadan
+  çıkarılır; yoksa gösterimden sonra projeksiyon yayınındaki cevap metinleri oyuncuya da ulaşırdı.
+- **Silinen masanın token'ı iptal edilir.** Yoksa telefon eski token'la geri gelip masayı yeniden
+  kurardı. Tur açıkken masa silinemez.
 - **Bozuk mesaj sunucuyu düşüremez.** Gelen her alan tip kontrolünden geçer, her handler
   sarmalanmıştır, beklenmedik istisna süreci öldürmez.
 - **PIN denemesi soket bazlı sınırlanır**, IP bazlı değil — kafede herkes aynı IP'den

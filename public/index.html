@@ -172,7 +172,7 @@ const waitTitle=$("#waitTitle"), waitText=$("#waitText");
 const buzzBtn=$("#buzzBtn"), buzzStatus=$("#buzzStatus");
 const me=$("#me"), conn=$("#conn"), connTxt=$("#connTxt"), leaveBtn=$("#leaveBtn"), flash=$("#flash");
 
-let myName=null, joined=false, mode="answer", curRound=0, roundOpen=false, mine=null;
+let myName=null, joined=false, mode="answer", curRound=0, roundOpen=false, mine=null, sending=false;
 
 const LS={
   get t(){try{return localStorage.getItem('vibe_token')}catch{return null}},
@@ -224,7 +224,7 @@ function render(){
   }
   if(roundOpen){
     show(answerView);
-    sendBtn.disabled=false; sendBtn.textContent="GÖNDER";
+    if(!sending){ sendBtn.disabled=false; sendBtn.textContent="GÖNDER"; }
     return;
   }
   show(waitView);
@@ -233,6 +233,14 @@ function render(){
 }
 
 // ---------------------------------------------------------- katilim
+// Host masayi sildi: eski token'i birak, katilim ekranina don.
+function dropTable(msg){
+  LS.clear(); joined=false; mine=null; myName=null; sending=false;
+  setMe(); leaveBtn.classList.add("hide");
+  joinBtn.disabled=false; joinBtn.textContent="Katıl";
+  render();
+  if(msg) alert(msg);
+}
 function doJoin(name){
   return new Promise(r=>socket.emit("join",{name, token:LS.t},(res)=>{
     if(res&&res.ok){
@@ -240,6 +248,8 @@ function doJoin(name){
       mode=res.mode; curRound=res.roundId; roundOpen=res.open;
       mine = (res.order!=null) ? {order:res.order, ms:res.ms, text:res.text} : null;
       joined=true; setMe(); render();
+    } else if(res&&res.reason==="removed"){
+      dropTable(res.error);
     }
     r(res);
   }));
@@ -251,7 +261,7 @@ joinBtn.onclick=async ()=>{
   joinBtn.disabled=true; joinBtn.textContent="Katılıyor…"; beep(520,.05);
   keepAwake();
   const res=await doJoin(n);
-  if(!(res&&res.ok)){ joinBtn.disabled=false; joinBtn.textContent="Katıl"; alert((res&&res.error)||"Katılamadı"); }
+  if(!(res&&res.ok)){ joinBtn.disabled=false; joinBtn.textContent="Katıl"; if(!(res&&res.reason==="removed")) alert((res&&res.error)||"Katılamadı"); }
 };
 nameInput.addEventListener("keydown",e=>{ if(e.key==="Enter") joinBtn.click(); });
 
@@ -277,12 +287,13 @@ sendBtn.onclick = ()=>{
   if(!socket.connected){ setErr("Bağlantı yok. Bağlanınca tekrar dene."); return; }
 
   setErr("");
-  sendBtn.disabled=true; sendBtn.textContent="Gönderiliyor…";
+  sendBtn.disabled=true; sendBtn.textContent="Gönderiliyor…"; sending=true;
   haptic(45); beep(880,.08);
   flash.classList.add("go"); setTimeout(()=>flash.classList.remove("go"),500);
 
   // ACK gelmezse buton sonsuza kadar kilitli kalmasin.
   socket.timeout(6000).emit("submit",{roundId:curRound, text},(err,res)=>{
+    sending=false;
     if(err){
       sendBtn.disabled=false; sendBtn.textContent="TEKRAR DENE";
       setErr("Cevap ulaşmadı, tekrar dene. (Yazdığın duruyor)");
@@ -344,10 +355,12 @@ socket.on("you",(y)=>{
   render();
 });
 
+socket.on("table:removed", ()=>dropTable("Masanız silindi. Yeni takım adıyla katıl."));
+
 socket.on("round:open",(d)=>{
   if(d&&d.roundId!=null) curRound=d.roundId;
   if(d&&d.mode) mode=d.mode;
-  roundOpen=true; mine=null;
+  roundOpen=true; mine=null; sending=false;
   ans.value=""; cnt.textContent="0"; ans.style.height="auto";
   sendBtn.disabled=false; sendBtn.textContent="GÖNDER"; setErr("");
   try{AC&&AC.resume&&AC.resume();}catch{}
@@ -361,7 +374,7 @@ socket.on("round:lock", ()=>{
   else render();
 });
 socket.on("round:reset", ()=>{
-  roundOpen=false; mine=null; setErr("");
+  roundOpen=false; mine=null; sending=false; setErr("");
   ans.value=""; cnt.textContent="0"; ans.style.height="auto";
   render();
 });

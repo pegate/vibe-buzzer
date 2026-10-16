@@ -109,7 +109,7 @@ const staleRes = await emit(stale, "submit", { roundId: 999, text: "eski tur" })
 ok(!staleRes.ok && staleRes.reason === "stale", "yanlış/eski tur numarası reddediliyor");
 
 // ---------------------------------------------------------------- kilitle & goster
-await emit(host, "host:lockReveal");
+await emit(host, "host:lockReveal", { roundId: hostState.roundId });
 await sleep(250);
 ok(hostState.open === false && hostState.revealed === true, "tur kilitlendi ve açıldı");
 ok(boardState.entries.every((e) => typeof e.text === "string"),
@@ -156,7 +156,7 @@ ghost.close();
 await sleep(200);
 
 // ---------------------------------------------------------------- sonraki soru
-await emit(host, "host:next");
+await emit(host, "host:next", { roundId: hostState.roundId });
 await sleep(200);
 ok(hostState.entries.length === 0 && !hostState.open && !hostState.revealed, "sonraki soru: her şey temizlendi");
 

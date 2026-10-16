@@ -133,6 +133,8 @@ const round = {
   openedAt: null, expected: 0, page: 0, entries: [],
 };
 const hostTokens = new Set();
+// Host'un sildigi masalarin token'lari; eski telefon geri gelip masayi yeniden kurmasin.
+const revokedTokens = new Set();
 
 // Tamamlanan turlarin kaydi. Puan itirazi olursa ya da sunucu takilirsa
 // elinde yazili kayit kalsin diye tutuluyor; /export ile indirilir.
@@ -216,6 +218,12 @@ function uniqueName(raw, exceptId = null) {
   return `${base} ${i}`;
 }
 
+// Bir soket ayni anda tek rolde olmali; yoksa hem board hem player yayinini alir.
+function setRoom(socket, room) {
+  for (const r of ["players", "board", "host"]) if (r !== room) socket.leave(r);
+  socket.join(room);
+}
+
 // ----------------------------------------------------------------- socket
 io.on("connection", (socket) => {
   let role = null;
@@ -231,6 +239,9 @@ io.on("connection", (socket) => {
     const tk = asStr(token, 64);
     if (name != null && nm === null) return cb && cb({ ok: false, error: "Geçersiz takım adı" });
     if (token != null && tk === null) return cb && cb({ ok: false, error: "Geçersiz oturum" });
+
+    if (tk && revokedTokens.has(tk))
+      return cb && cb({ ok: false, reason: "removed", error: "Masanız silindi. Yeni takım adıyla katıl." });
 
     role = "player";
 
@@ -261,7 +272,7 @@ io.on("connection", (socket) => {
     table.connected = true;
     table.sockets.add(socket.id);
     myTableId = table.id;
-    socket.join("players");
+    setRoom(socket, "players");
     reply(table);
     broadcast();
 
@@ -276,7 +287,7 @@ io.on("connection", (socket) => {
   }));
 
   socket.on("board:hello", guard("board:hello", () => {
-    role = "board"; socket.join("board"); socket.emit("state", stateFor("board"));
+    role = "board"; setRoom(socket, "board"); socket.emit("state", stateFor("board"));
   }));
 
   // --- YONETICI giris (PIN deneme sinirlamasi ile)
@@ -286,7 +297,7 @@ io.on("connection", (socket) => {
 
     // Gecerli oturum token'i varsa PIN sorulmaz.
     if (tk && hostTokens.has(tk)) {
-      role = "host"; socket.join("host");
+      role = "host"; setRoom(socket, "host");
       cb && cb({ ok: true, token: tk });
       socket.emit("state", stateFor("host"));
       return;
@@ -307,7 +318,7 @@ io.on("connection", (socket) => {
     pinFails = 0;
     const t = crypto.randomBytes(16).toString("hex");
     hostTokens.add(t);
-    role = "host"; socket.join("host");
+    role = "host"; setRoom(socket, "host");
     cb && cb({ ok: true, token: t });
     socket.emit("state", stateFor("host"));
   }));
@@ -405,7 +416,7 @@ io.on("connection", (socket) => {
   socket.on("host:lockReveal", guard("host:lockReveal", (payload, cb) => {
     if (!isHost(cb)) return;
     const { roundId } = safeObj(payload);
-    if (roundId != null && asInt(roundId) !== round.id) return cb && cb({ ok: false, reason: "stale" });
+    if (asInt(roundId) !== round.id) return cb && cb({ ok: false, reason: "stale" });
     round.open = false; round.revealed = true; round.page = 0;
     io.emit("round:lock"); broadcast();
     cb && cb({ ok: true, count: round.entries.length });
@@ -423,7 +434,7 @@ io.on("connection", (socket) => {
   socket.on("host:next", guard("host:next", (payload, cb) => {
     if (!isHost(cb)) return;
     const { roundId } = safeObj(payload);
-    if (roundId != null && asInt(roundId) !== round.id) return cb && cb({ ok: false, reason: "stale" });
+    if (asInt(roundId) !== round.id) return cb && cb({ ok: false, reason: "stale" });
     archiveRound();
     round.open = false; round.revealed = false;
     round.openedAt = null; round.expected = 0; round.page = 0; round.entries = [];
@@ -435,6 +446,12 @@ io.on("connection", (socket) => {
     if (!isHost(cb)) return;
     const tableId = asStr(safeObj(payload).tableId, 64);
     if (!tableId) return cb && cb({ ok: false });
+    if (round.open) return cb && cb({ ok: false, reason: "open", error: "Tur açıkken masa silinemez" });
+    const t = tables.get(tableId);
+    if (t) {
+      revokedTokens.add(t.token);
+      for (const sid of t.sockets) io.to(sid).emit("table:removed");
+    }
     tables.delete(tableId);
     round.entries = round.entries.filter((e) => e.tableId !== tableId);
     round.entries.forEach((e, i) => { e.order = i + 1; });

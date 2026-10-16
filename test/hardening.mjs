@@ -14,6 +14,14 @@ const emit = (s, ev, d, ms = 4000) => new Promise((res) => {
   const t = setTimeout(() => { if (!done) { done = true; res({ ok: false, reason: "timeout" }); } }, ms);
   s.emit(ev, d, (r) => { if (!done) { done = true; clearTimeout(t); res(r); } });
 });
+// Host girisi + guncel state'i tutan kutu (host:next artik roundId ister).
+const hostIn = async (host) => {
+  const box = { st: null };
+  host.on("state", (st) => { box.st = st; });
+  const r = await emit(host, "host:login", { pin: PIN });
+  await sleep(120);
+  return { r, box };
+};
 const alive = async () => { try { return (await fetch(BASE + "/health")).ok; } catch { return false; } };
 
 console.log("\n▶ SERTLEŞTİRME TESTLERİ\n");
@@ -43,8 +51,8 @@ if (!(await alive())) { console.log("\n  Sunucu düştü, kalan testler atlandı
 console.log("\n2) roundId zorunluluğu");
 {
   const host = await connect();
-  await emit(host, "host:login", { pin: PIN });
-  await emit(host, "host:next");
+  const { box: hb } = await hostIn(host);
+  await emit(host, "host:next", { roundId: hb.st.roundId });
   await emit(host, "host:setMode", { mode: "answer" });
   const open = await emit(host, "host:open");
 
@@ -56,7 +64,7 @@ console.log("\n2) roundId zorunluluğu");
   const withId = await emit(p, "submit", { roundId: open.roundId, text: "doğru tur" });
   ok(withId.ok, "doğru roundId ile cevap geçiyor");
 
-  await emit(host, "host:next");
+  await emit(host, "host:next", { roundId: open.roundId });
   p.close(); host.close();
 }
 
@@ -64,8 +72,8 @@ console.log("\n2) roundId zorunluluğu");
 console.log("\n3) Host'un verdiği takım adı korunuyor mu?");
 {
   const host = await connect();
-  await emit(host, "host:login", { pin: PIN });
   let hs = null; host.on("state", (st) => { hs = st; });
+  await emit(host, "host:login", { pin: PIN });
 
   const p1 = await connect();
   const j = await emit(p1, "join", { name: "Eski Ad" });
@@ -100,8 +108,8 @@ console.log("\n4) Geçersiz host oturumu ayırt ediliyor mu?");
 console.log("\n5) Cevaplayan koparsa sayaç bozuluyor mu?");
 {
   const host = await connect();
-  await emit(host, "host:login", { pin: PIN });
-  await emit(host, "host:next");
+  const { box: hb } = await hostIn(host);
+  await emit(host, "host:next", { roundId: hb.st.roundId });
   const board = await connect();
   let bs = null; board.on("state", (st) => { bs = st; });
   board.emit("board:hello");
@@ -116,7 +124,7 @@ console.log("\n5) Cevaplayan koparsa sayaç bozuluyor mu?");
   a.close(); await sleep(450);
   ok(bs.answered <= bs.expected, `sayaç tutarlı: ${bs.answered} / ${bs.expected}`);
 
-  await emit(host, "host:next");
+  await emit(host, "host:next", { roundId: open.roundId });
   b.close(); board.close(); host.close();
 }
 
@@ -124,8 +132,8 @@ console.log("\n5) Cevaplayan koparsa sayaç bozuluyor mu?");
 console.log("\n6) Kilitten sonra tekrar deneyen oyuncu cevabını öğreniyor mu?");
 {
   const host = await connect();
-  await emit(host, "host:login", { pin: PIN });
-  await emit(host, "host:next");
+  const { box: hb } = await hostIn(host);
+  await emit(host, "host:next", { roundId: hb.st.roundId });
   const p = await connect();
   await emit(p, "join", { name: "ACK Testi" });
   await sleep(150);
@@ -146,7 +154,7 @@ console.log("\n6) Kilitten sonra tekrar deneyen oyuncu cevabını öğreniyor mu
   const lateRes = await emit(late, "submit", { roundId: open.roundId, text: "geç" });
   ok(!lateRes.ok && lateRes.reason === "closed", "cevap vermemiş takım kilitten sonra gönderemiyor");
 
-  await emit(host, "host:next");
+  await emit(host, "host:next", { roundId: open.roundId });
   late.close(); p.close(); host.close();
 }
 
@@ -172,9 +180,10 @@ console.log("\n7) PIN deneme sınırı");
 console.log("\n8) Yetki kontrolü");
 {
   const host = await connect();
-  await emit(host, "host:login", { pin: PIN });
   let hs = null; host.on("state", (st) => { hs = st; });
-  await emit(host, "host:next");
+  await emit(host, "host:login", { pin: PIN });
+  await sleep(120);
+  await emit(host, "host:next", { roundId: hs.roundId });
   await emit(host, "host:open");
   await sleep(150);
   const before = hs.roundId;
@@ -187,7 +196,7 @@ console.log("\n8) Yetki kontrolü");
   ok(!r1.ok && !r2.ok, "oyuncunun host komutları reddediliyor");
   ok(hs.roundId === before && hs.open, "tur etkilenmedi");
 
-  await emit(host, "host:next");
+  await emit(host, "host:next", { roundId: before });
   p.close(); host.close();
 }
 
@@ -195,8 +204,8 @@ console.log("\n8) Yetki kontrolü");
 console.log("\n9) Cevapların dışa aktarımı");
 {
   const host = await connect();
-  const login = await emit(host, "host:login", { pin: PIN });
-  await emit(host, "host:next");
+  const { r: login, box: hb } = await hostIn(host);
+  await emit(host, "host:next", { roundId: hb.st.roundId });
   await emit(host, "host:setMode", { mode: "answer" });
 
   // iki tur oyna
@@ -239,6 +248,77 @@ console.log("\n9) Cevapların dışa aktarımı");
      "JSON içeriği eksiksiz (sıra, ad, cevap, süre)");
 
   ps.forEach((x) => x.close()); host.close();
+}
+
+// ============================================ 10) v2.3: roundId zorunlu, oda ayrimi, masa silme
+console.log("\n10) v2.3 kuralları");
+{
+  const host = await connect();
+  const { box: hb } = await hostIn(host);
+  await emit(host, "host:next", { roundId: hb.st.roundId });
+  await emit(host, "host:setMode", { mode: "answer" });
+
+  const pa = await connect(); const ja = await emit(pa, "join", { name: "V23 A" });
+  const pb = await connect(); await emit(pb, "join", { name: "V23 B" });
+  await sleep(150);
+  const open = await emit(host, "host:open");
+  await sleep(120);
+
+  // 1) roundId'siz komutlar reddedilir, tur acik kalir
+  const n1 = await emit(host, "host:next");
+  const l1 = await emit(host, "host:lockReveal");
+  await sleep(120);
+  ok(!n1.ok && n1.reason === "stale", "roundId'siz host:next reddediliyor");
+  ok(!l1.ok && l1.reason === "stale", "roundId'siz host:lockReveal reddediliyor");
+  ok(hb.st.open && hb.st.roundId === open.roundId, "tur hâlâ açık");
+
+  // 2) eski roundId
+  const n2 = await emit(host, "host:next", { roundId: open.roundId - 1 });
+  ok(!n2.ok && n2.reason === "stale", "eski roundId ile host:next reddediliyor");
+
+  // 5) tur acikken masa silinemez
+  const rm1 = await emit(host, "host:removeTable", { tableId: ja.tableId });
+  ok(!rm1.ok && rm1.reason === "open", "tur açıkken host:removeTable reddediliyor");
+
+  // 4) board_hello sonra join: tek oda, sizinti yok
+  const dual = await connect();
+  const msgs = [];
+  dual.on("state", (st) => msgs.push(st));
+  dual.emit("board:hello");
+  await sleep(150);
+  await emit(dual, "join", { name: "V23 Çift Rol" });
+  await sleep(150);
+
+  await emit(pa, "submit", { roundId: open.roundId, text: "GIZLI-CEVAP-A" });
+  await emit(pb, "submit", { roundId: open.roundId, text: "GIZLI-CEVAP-B" });
+
+  // 3) dogru roundId ile calisir
+  const l2 = await emit(host, "host:lockReveal", { roundId: open.roundId });
+  ok(l2.ok, "doğru roundId ile host:lockReveal çalışıyor");
+  await sleep(250);
+  const leaked = msgs.some((m) => JSON.stringify(m).includes("GIZLI-CEVAP"));
+  ok(!leaked, "board_hello sonra join yapan soket cevap metni içeren state almıyor");
+
+  // tek oda: gosterimden sonraki bir yayin tam 1 mesaj getirmeli
+  const before = msgs.length;
+  await emit(host, "host:page", { page: 0 });
+  await sleep(200);
+  ok(msgs.length - before === 1, `soket yayın başına tek state alıyor (${msgs.length - before})`);
+
+  const n3 = await emit(host, "host:next", { roundId: open.roundId });
+  ok(n3.ok, "doğru roundId ile host:next çalışıyor");
+  await sleep(120);
+
+  // 6) tur kapaliyken sil, eski token ile join reddedilir
+  const rm2 = await emit(host, "host:removeTable", { tableId: ja.tableId });
+  ok(rm2.ok, "tur kapalıyken masa silinebiliyor");
+  const back = await connect();
+  const rj = await emit(back, "join", { name: "V23 A", token: ja.token });
+  ok(!rj.ok && rj.reason === "removed", "silinen masanın eski token'ı ile join reddediliyor");
+
+  const idB = (hb.st.tables.find((t) => t.name === "V23 B") || {}).id;
+  if (idB) await emit(host, "host:removeTable", { tableId: idB });
+  [pa, pb, dual, back, host].forEach((x) => x.close());
 }
 
 console.log(`\n  ${pass} geçti, ${fail} kaldı\n`);
