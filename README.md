@@ -1,13 +1,14 @@
 # The Vibe Project — QuizNight Canlı Sistem
 
-İki modlu canlı yarışma sistemi. Donanım yok, uygulama indirme yok — her şey tarayıcıda.
+Üç modlu canlı yarışma sistemi. Donanım yok, uygulama indirme yok — her şey tarayıcıda.
 
 | Mod | Ne yapar |
 |-----|----------|
 | **✍️ Cevap Yazma** *(bu haftanın modu)* | Takımlar cevabı telefondan **yazar**. Kim ne kadar sürede ne yazmış, host "göster" diyene kadar projeksiyonda **görünmez** — kopya olmaz. |
-| **🔔 Buzzer** | En hızlı basan söz hakkını alır. Cevap sözlü verilir. (Rafta duruyor, istenince seçilir.) |
+| **🔔 Buzzer** | En hızlı basan söz hakkını alır. Cevap sözlü verilir. |
+| **🔤 Çoktan Seçmeli** | A–D seçilir, gönderilir; doğru cevaba göre hız bonuslu 10/8/8/7 puan otomatik verilir. |
 
-Puanı sistem tutmaz; sunucu sözlü/yazılı cevabı değerlendirip puanı kendi verir.
+Cevap Yazma ve Buzzer modlarında puanlamayı host yapar; Çoktan Seçmeli modunda doğru cevapların puanları otomatik hesaplanır.
 
 ## Üç ekran
 
@@ -135,3 +136,59 @@ Durum bellekte tutulur (bir etkinlik = bir oturum). Sunucu yeniden başlarsa:
   soruyu yeniden sorarsın. Testle doğrulanmıştır.
 
 Tek Node.js süreci için tasarlandı; birden fazla instance ile çalıştırma (durum paylaşılmaz).
+
+---
+
+## v2.4 — Çoktan Seçmeli ve Genel Puan Tablosu
+
+Çalışan **Cevap Yazma** ve **Buzzer** modlarının yanına bağımsız bir **Çoktan Seçmeli** modu eklendi.
+
+1. Host `/host` panelinde **Çoktan Seçmeli** modunu seçer.
+2. Host **A / B / C / D** arasından **doğru şıkkı** belirler. Doğru şık seçilmeden **İŞARETLEMEYİ AÇ** kullanılamaz. Açılan soruda doğru şık değiştirilemez.
+3. Oyuncu telefonda şıkkı seçer; **GÖNDER** butonuna basınca cevap kesinleşir. Gönderme zamanı **sunucuda** ölçülür. İlk kabul edilen cevap geçerlidir; ACK kaybolursa tekrar deneme ilk cevabı değiştirmez.
+4. Host **KİLİTLE & GÖSTER** dediğinde doğru cevap verenler sunucu kabul sırasına göre puan alır: **1. doğru +10**, **2. ve 3. doğru +8**, **sonraki doğrular +7**, **yanlış/boş 0**. Aynı kilitleme komutunun ikinci kez gelmesi puanı artırmaz.
+5. Projeksiyonda **doğru şık, A–D cevap dağılımı ve sadece doğru cevaplayanların hız/puan sıralaması** aynı anda görünür. Beşten fazla doğru cevap varsa host **Önceki / Sonraki** liste düğmeleriyle dolaşır. Yanlış/cevapsız takımlar sonuç isim listesinde gösterilmez.
+6. Host **Puan Tablosunu Yansıt** ile biriken toplam puanları projeksiyona gönderir; **Sonuç Ekranına Dön** ile geri döner. Puanlar mod değiştirilince ve sonraki soruya geçince **korunur**. Eşit puanlarda sıralama derecesi aynıdır.
+7. **Yeni Etkinlik Başlat** için host açık turu kapatır ve onay metni olarak `YENİ` yazar. Bütün puanlar ve soru geçmişi silinir, ancak **takımların bağlantıları ve adları korunur**.
+8. Host panelindeki **Puan ve Soru Geçmişi** ayrıntısında her takımın hangi şıkkı ne kadar sürede işaretlediği ve ne kadar puan aldığı görülebilir. `/export` üzerinden CSV/JSON alındığında çoktan seçmeli şık/puan/doğru şık bilgileri de kayıt edilir.
+
+### Sunucu / güvenlik notları
+
+- Doğru şık **tur gösterilmeden önce yalnızca host socket durumundadır**. Oyuncular kendi cevapları dışında hiçbir takımın cevabını almaz.
+- Puanlar soru **kilitlenene kadar** hesaplanmaz. Projeksiyonda puan tablosuna geçiş açık turda yasaktır.
+- Geçmiş ve puanlar **RAM'dedir**; sunucu yeniden başlatılırsa silinir. Bu, bu sürüm için bilinçli tercih edildi.
+- Takım adı silindiğinde o takımın toplam puanı da genel tabloda kaldırılır. Başka takımların önceki sorudaki puanları geriye dönük değiştirilmez.
+- Canlıya almadan önce gerçek **Android, iPhone ve projeksiyon** üzerinde prova yapın.
+
+### Testler
+
+Otomatik testler için aşağıdaki komutu çalıştırın:
+
+```bash
+npm test        # izole test sunucularında eski + yeni 110 kontrolü çalıştırır
+```
+
+Bu `npm test` komutu her test grubu için ayrı, geçici bir test sunucusu açar; canlı sunucunun 3000 portuna dokunmaz. `npm run test:choice` komutu ise önce elle başlatılmış bir sunucuya bağlanır ve onun tur/puan durumunu değiştirir; canlı ortamda çalıştırmayın.
+
+---
+
+## v2.4.1 — Yönetici onay pencereleri
+
+`/host` ekranındaki yerleşik tarayıcı `confirm()`, `prompt()` ve `alert()` pencereleri yerine mor tema ile uyumlu, tek tip bir pencere eklendi.
+
+- **Sonraki Soru:** Yeni soruya geçiş için özel onay penceresi. Puanlar korunur.
+- **Yeni Etkinlik:** Sıfırlamanın kapsamı açıklanır; **YENİ** yazılmadan onay aktif olmaz.
+- **Takımı Sil:** Silinecek takımın adı ve puanlara etkisi gösterilir.
+- **Takım Adını Değiştir:** Mevcut ad doldurulur, 24 karakter sınırı vardır.
+- **Hata/bağlantı bildirimleri:** Tarayıcı uyarısı yerine aynı tasarımda bilgilendirme açılır.
+
+Onaylar Socket.IO yanıtı gelince tamamlanır. Sunucu hatasında pencere açık kalır ve hata mesajı gösterilir. Beklerken ikinci kez işlem başlatılamaz. `Escape`, arka plana tıklama veya **Vazgeç** ile iptal edilebilir (sunucu işlemi sürerken kapatılamaz).
+
+**Test:**
+
+```bash
+npm test              # Mevcut 3 modun sunucu/Socket.IO testleri
+npm run test:modals  # Chromium kuruluysa 18 arayüz kontrolü (izole Socket.IO mock)
+```
+
+`npm run test:modals` tarayıcı testidir; Chromium bulunamazsa `CHROMIUM_PATH` ile yolu belirtebilirsin. Bu test, sunucu uçtan uca testi yerine geçmez. `npm test` üç modun işlevsel sunucu testlerini kendi geçici portlarında çalıştırır.

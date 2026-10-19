@@ -66,6 +66,48 @@
   .pager{font-size:18px; color:var(--muted); flex:none}
   .pager b{color:#fff}
 
+  /* Coktan secmeli: tek ekranda dogru secim, dagilim ve dogru cevaplayanlar */
+  .choice-results{width:min(1440px,96vw);height:100%;min-height:0;display:flex;
+    flex-direction:column;gap:1.3vh;text-align:left;justify-content:flex-start}
+  .choice-top{display:flex;gap:14px;align-items:center;justify-content:space-between;flex:none}
+  .choice-top h2{font-size:clamp(20px,3vh,34px);margin:0;color:#fff}
+  .correct-tile{padding:8px 22px;border-radius:16px;background:rgba(26,171,114,.27);
+    border:2px solid #4ddd9e;display:flex;gap:16px;align-items:center}
+  .correct-tile span{font-size:16px;color:#c4f9df}
+  .correct-tile b{font-size:clamp(28px,5vh,50px);color:#fff}
+  .dist{background:rgba(255,255,255,.045);border:1px solid var(--card-br);
+    border-radius:16px;padding:10px 14px;display:grid;gap:7px;flex:none}
+  .distrow{display:grid;grid-template-columns:42px minmax(0,1fr) 96px;align-items:center;gap:10px}
+  .distrow .opt{font-weight:900;border-radius:8px;padding:4px;text-align:center;
+    background:rgba(170,123,210,.26)}
+  .distrow.correct .opt{background:rgba(22,175,114,.55)}
+  .distbar{height:13px;background:rgba(255,255,255,.13);border-radius:8px;overflow:hidden}
+  .distbar div{height:100%;background:#9476b5;border-radius:8px}
+  .distrow.correct .distbar div{background:#40d8a0}
+  .distnum{color:#ded1f1;font-size:14px;text-align:right}
+  .choice-count{color:var(--muted);font-weight:700;font-size:15px}
+  .choice-ranks{display:flex;flex-direction:column;gap:.7vh;min-height:0;overflow:hidden}
+  .choice-ranks h3{font-size:clamp(16px,2.3vh,24px);margin:0 0 4px;color:#fff}
+  .choice-rank{display:flex;align-items:center;gap:13px;background:var(--card);
+    border:1px solid var(--card-br);border-radius:14px;padding:clamp(5px,1vh,12px) 14px}
+  .choice-rank.first{background:rgba(255,216,77,.15);border-color:rgba(255,216,77,.6)}
+  .choice-rank .place{width:50px;text-align:center;color:var(--yellow);font-weight:900;font-size:24px}
+  .choice-rank .team{flex:1;min-width:0;font-size:clamp(16px,2.3vh,24px);
+    font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .choice-rank .time{color:var(--muted);font-size:clamp(14px,1.9vh,18px)}
+  .choice-rank .points{font-size:clamp(15px,2.2vh,22px);font-weight:900;color:#9cf1bc;
+    padding:5px 12px;background:rgba(12,136,91,.34);border-radius:9px}
+  .scoreboard{width:min(1360px,95vw);height:100%;display:flex;flex-direction:column;gap:1.7vh}
+  .scoreboard h2{text-align:center;color:var(--yellow);font-size:clamp(25px,4vh,48px);margin:0}
+  .score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vh 1.5vw;
+    align-content:start;min-height:0;overflow:hidden}
+  .score-entry{display:flex;align-items:center;gap:14px;border:1px solid var(--card-br);
+    background:var(--card);border-radius:13px;padding:clamp(8px,1.1vh,14px) 16px}
+  .score-entry.first{border-color:var(--yellow);background:rgba(255,216,77,.14)}
+  .score-entry .rank{width:38px;font-weight:900;color:var(--yellow);font-size:clamp(18px,2.4vh,27px)}
+  .score-entry .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-weight:800;font-size:clamp(14px,2.3vh,23px)}
+  .score-entry .pts{color:#9cf1bc;font-size:clamp(16px,2.5vh,26px);font-weight:900}
   .hide{display:none !important}
   @media (prefers-reduced-motion: reduce){ .counter{animation:none} }
 </style>
@@ -98,6 +140,19 @@
 
     <!-- SONUCLAR -->
     <div class="list hide" id="listView"></div>
+    <div class="choice-results hide" id="choiceResultsView">
+      <div class="choice-top">
+        <div><h2>ÇOKTAN SEÇMELİ · SONUÇLAR</h2>
+          <div class="choice-count" id="choiceCount"></div></div>
+        <div class="correct-tile"><span>DOĞRU ŞIK</span><b id="rightChoice">—</b></div>
+      </div>
+      <div class="dist" id="choiceDistribution"></div>
+      <div class="choice-ranks" id="choiceRankList"></div>
+    </div>
+    <div class="scoreboard hide" id="scoreboardView">
+      <h2>🏆 GENEL PUAN DURUMU</h2>
+      <div class="score-grid" id="scoreGrid"></div>
+    </div>
     <div class="pager hide" id="pager"></div>
   </main>
 </div>
@@ -108,6 +163,7 @@ const socket=io({reconnection:true});
 const $=(s)=>document.querySelector(s);
 const cc=$("#cc"), conn=$("#conn"), modeTtl=$("#modeTtl");
 const lobbyView=$("#lobbyView"), openView=$("#openView"), listView=$("#listView"), pager=$("#pager");
+const choiceResultsView=$("#choiceResultsView"), scoreboardView=$("#scoreboardView");
 const chips=$("#chips"), arrived=$("#arrived");
 const ansCount=$("#ansCount"), ansTotal=$("#ansTotal"), openHead=$("#openHead"), openHint=$("#openHint");
 const medal=["🥇","🥈","🥉"];
@@ -144,17 +200,51 @@ document.addEventListener("click", keepAwake, { once:true });
 
 function render(st){
   cc.textContent=st.connectedCount;
-  modeTtl.textContent = st.mode==="buzzer" ? "BUZZER" : "CEVAP TURU";
+  modeTtl.textContent = st.boardView==="scores" ? "PUAN TABLOSU"
+    : st.mode==="buzzer" ? "BUZZER" : st.mode==="choice" ? "ÇOKTAN SEÇMELİ" : "CEVAP TURU";
 
   const any = st.entries && st.entries.length;
-  const showResults = st.mode==="buzzer" ? !!any : (st.revealed && any);
-  const showOpen    = st.mode==="buzzer" ? (st.open && !any) : st.open;
-  const showLobby   = !showResults && !showOpen;
+  const isChoice = st.mode === "choice";
+  const showScores = st.boardView === "scores";
+  const showChoiceResults = !showScores && isChoice && st.revealed;
+  const showResults = !showScores && !isChoice && (st.mode==="buzzer" ? !!any : (st.revealed && any));
+  const showOpen = !showScores && !showChoiceResults && (st.mode==="buzzer" ? (st.open && !any) : st.open);
+  const showLobby = !showScores && !showChoiceResults && !showResults && !showOpen;
 
   lobbyView.classList.toggle("hide", !showLobby);
   openView.classList.toggle("hide", !showOpen);
   listView.classList.toggle("hide", !showResults);
-  pager.classList.toggle("hide", !(showResults && st.pageCount>1));
+  choiceResultsView.classList.toggle("hide", !showChoiceResults);
+  scoreboardView.classList.toggle("hide", !showScores);
+  pager.classList.toggle("hide", !((showResults || showChoiceResults) && st.pageCount>1));
+
+  if(showScores){
+    $("#scoreGrid").innerHTML=(st.leaderboard||[]).length ? st.leaderboard.map(t=>
+      `<div class="score-entry ${t.rank===1?"first":""}"><span class="rank">${t.rank}.</span>`+
+      `<span class="nm">${esc(t.name)}</span><span class="pts">${t.score} P</span></div>`).join("")
+      : `<div class="muted">Henüz katılımcı yok.</div>`;
+  }
+  if(showChoiceResults){
+    const dist=st.choiceDistribution||{A:0,B:0,C:0,D:0};
+    const answered=Object.values(dist).reduce((a,b)=>a+b,0);
+    $("#rightChoice").textContent=st.correctChoice||"—";
+    $("#choiceCount").textContent=`${answered} cevap · ${st.entries.length} doğru`;
+    $("#choiceDistribution").innerHTML=["A","B","C","D"].map(c=>{
+      const n=dist[c]||0;
+      return `<div class="distrow ${c===st.correctChoice?"correct":""}">
+        <div class="opt">${c}${c===st.correctChoice?" ✓":""}</div>
+        <div class="distbar"><div style="width:${answered?100*n/answered:0}%"></div></div>
+        <div class="distnum">${n} takım</div></div>`;
+    }).join("");
+    const start=(st.page||0)*st.pageSize;
+    const shown=st.entries.slice(start,start+st.pageSize);
+    $("#choiceRankList").innerHTML=`<h3>✓ Doğru cevaplayanlar · Hız sıralaması</h3>`+
+      (shown.length ? shown.map(e=>`<div class="choice-rank ${e.correctRank===1?"first":""}">
+        <div class="place">${e.correctRank}.</div><div class="team">${esc(e.name)}</div>
+        <div class="time">${(e.ms/1000).toFixed(2)} sn</div>
+        <div class="points">+${e.points} P</div></div>`).join("")
+        : `<div class="muted" style="text-align:center;padding:18px">Bu soruda doğru cevap veren olmadı.</div>`);
+  }
 
   if(showLobby){
     chips.innerHTML = st.tables.filter(t=>t.connected)
@@ -168,7 +258,7 @@ function render(st){
       openHint.textContent="Cevabı bilen masa butona bassın";
       arrived.innerHTML="";
     }else{
-      openHead.textContent="CEVABINIZI YAZIN";
+      openHead.textContent=isChoice ? "ŞIKKINIZI İŞARETLEYİN" : "CEVABINIZI YAZIN";
       ansTotal.parentElement.style.display="";
       ansCount.textContent=st.answered;
       ansTotal.textContent=st.expected;
@@ -178,6 +268,9 @@ function render(st){
         `<span class="ach"><span class="n">${e.order}</span> ${esc(e.name)}</span>`).join("");
     }
   }
+
+  if(showChoiceResults && st.pageCount>1)
+    pager.innerHTML=`Sayfa <b>${(st.page||0)+1}</b> / ${st.pageCount}`;
 
   if(showResults){
     const start = (st.page||0)*st.pageSize;

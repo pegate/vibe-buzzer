@@ -68,6 +68,20 @@
   .done .mycard .v{font-size:20px; font-weight:700; word-break:break-word; line-height:1.35}
   .done .sec{font-family:'Press Start 2P'; font-size:13px; color:var(--yellow)}
 
+  /* --- coktan secmeli --- */
+  .choices{flex:none;display:flex;flex-direction:column;gap:14px;padding-top:6px}
+  .choices h2{margin:0;font-size:23px;font-weight:900;text-align:center}
+  .choices .sub{text-align:center;color:var(--muted);font-size:14px}
+  .choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .choice-btn{font-family:inherit;font-size:38px;font-weight:900;color:#fff;
+    background:rgba(130,76,164,.27);border:2px solid rgba(183,136,215,.45);
+    border-radius:18px;min-height:100px;cursor:pointer;touch-action:manipulation}
+  .choice-btn.selected{border-color:#70edbb;background:rgba(19,143,101,.55);
+    box-shadow:0 0 0 2px rgba(112,237,187,.12) inset}
+  .choice-btn:disabled{opacity:.55;cursor:not-allowed}
+  #choiceSend{width:100%;padding:20px;font-size:20px;font-weight:900}
+  .choice-warn{font-size:13px;text-align:center;color:var(--yellow)}
+
   /* --- buzzer (rafta duran mod) --- */
   .stage{flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center;
          gap:26px; text-align:center}
@@ -130,7 +144,22 @@
     <div class="err" id="err"></div>
   </section>
 
-  <!-- 4) GONDERILDI -->
+  <!-- 4) COKTAN SECMELI (once sec, sonra gonder) -->
+  <section class="choices hide" id="choiceView">
+    <h2>Bir şık seç</h2>
+    <div class="sub">Seçimini kontrol et, ardından GÖNDER'e bas.</div>
+    <div class="choice-grid" id="choiceGrid">
+      <button type="button" class="choice-btn" data-choice="A">A</button>
+      <button type="button" class="choice-btn" data-choice="B">B</button>
+      <button type="button" class="choice-btn" data-choice="C">C</button>
+      <button type="button" class="choice-btn" data-choice="D">D</button>
+    </div>
+    <button type="button" class="btn" id="choiceSend" disabled>ÖNCE ŞIK SEÇ</button>
+    <div class="choice-warn">⚠️ Gönderdiğin şık değiştirilemez.</div>
+    <div class="err" id="choiceErr" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- 5) GONDERILDI -->
   <section class="done hide" id="doneView">
     <div>
       <div class="place" id="place">1.</div>
@@ -144,7 +173,7 @@
     <p class="muted" style="margin:0;font-size:14px">Cevabın kilitlendi. Sonucu ekranda göreceksin.</p>
   </section>
 
-  <!-- 5) BUZZER (rafta duran mod) -->
+  <!-- 6) BUZZER (rafta duran mod) -->
   <section class="stage hide" id="buzzView">
     <div class="muted" id="buzzStatus">Bekleniyor…</div>
     <button class="buzz" id="buzzBtn" disabled>BEKLE</button>
@@ -164,15 +193,18 @@ const $ = (s)=>document.querySelector(s);
 
 const nameInput=$("#nameInput"), joinBtn=$("#joinBtn");
 const joinView=$("#joinView"), waitView=$("#waitView"), answerView=$("#answerView"),
-      doneView=$("#doneView"), buzzView=$("#buzzView");
+      doneView=$("#doneView"), buzzView=$("#buzzView"), choiceView=$("#choiceView");
 const ans=$("#ans"), cnt=$("#cnt"), sendBtn=$("#sendBtn");
 const place=$("#place"), myAns=$("#myAns"), mySec=$("#mySec"), errEl=$("#err");
+const choiceSend=$("#choiceSend"), choiceErr=$("#choiceErr");
+const choiceBtns=[...document.querySelectorAll("[data-choice]")];
 function setErr(m){ if(errEl) errEl.textContent=m||""; }
 const waitTitle=$("#waitTitle"), waitText=$("#waitText");
 const buzzBtn=$("#buzzBtn"), buzzStatus=$("#buzzStatus");
 const me=$("#me"), conn=$("#conn"), connTxt=$("#connTxt"), leaveBtn=$("#leaveBtn"), flash=$("#flash");
 
 let myName=null, joined=false, mode="answer", curRound=0, roundOpen=false, mine=null, sending=false;
+let selectedChoice=null, sendingChoice=false, sessionReady=false, roundRevealed=false;
 
 const LS={
   get t(){try{return localStorage.getItem('vibe_token')}catch{return null}},
@@ -194,7 +226,7 @@ function beep(freq=740,dur=.07){ try{
 function haptic(ms=40){ try{navigator.vibrate&&navigator.vibrate(ms)}catch{} }
 function esc(s){return (s||"").replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 
-function show(el){ [joinView,waitView,answerView,doneView,buzzView].forEach(v=>v.classList.add("hide"));
+function show(el){ [joinView,waitView,answerView,doneView,buzzView,choiceView].forEach(v=>v.classList.add("hide"));
                    if(el) el.classList.remove("hide"); }
 function setMe(){ me.innerHTML = myName ? `Masa: <b>${esc(myName)}</b>` : ""; }
 
@@ -214,12 +246,32 @@ function render(){
     return;
   }
 
+  // coktan secmeli: tikla -> sec -> GONDER -> kesinlesir
+  if(mode === "choice" && !mine && roundOpen){
+    show(choiceView);
+    choiceBtns.forEach(b=>{
+      b.classList.toggle("selected",b.dataset.choice===selectedChoice);
+      b.disabled=sendingChoice || !socket.connected || !sessionReady;
+      b.setAttribute("aria-pressed", String(b.dataset.choice===selectedChoice));
+    });
+    choiceSend.disabled = sendingChoice || !selectedChoice || !socket.connected || !sessionReady;
+    choiceSend.textContent = sendingChoice ? "Gönderiliyor…"
+      : selectedChoice ? `${selectedChoice} ŞIKKINI GÖNDER` : "ÖNCE ŞIK SEÇ";
+    return;
+  }
   // cevap modu
   if(mine){
     show(doneView);
     place.textContent = mine.order + ".";
-    myAns.textContent = mine.text || "—";
+    // Bu butun cevaplarin ulasma sirasidir. Dogru cevap sirasi projeksiyonda cikar.
+    myAns.textContent = mode === "choice" ? (mine.choice ? `${mine.choice} şıkkı` : "—") : (mine.text || "—");
     mySec.textContent = (mine.ms!=null) ? (mine.ms/1000).toFixed(2) + " sn" : "";
+    return;
+  }
+  if(mode === "choice"){
+    show(waitView);
+    waitTitle.textContent=roundRevealed ? "Cevaplama bitti" : "Şıklar bekleniyor";
+    waitText.textContent=roundRevealed ? "Sonuçlar projeksiyonda! Sonraki soruyu bekle." : "Host işaretlemeyi açınca A–D seçenekleri burada görünecek.";
     return;
   }
   if(roundOpen){
@@ -236,6 +288,7 @@ function render(){
 // Host masayi sildi: eski token'i birak, katilim ekranina don.
 function dropTable(msg){
   LS.clear(); joined=false; mine=null; myName=null; sending=false;
+  selectedChoice=null; sendingChoice=false; sessionReady=false; roundRevealed=false;
   setMe(); leaveBtn.classList.add("hide");
   joinBtn.disabled=false; joinBtn.textContent="Katıl";
   render();
@@ -245,8 +298,8 @@ function doJoin(name){
   return new Promise(r=>socket.emit("join",{name, token:LS.t},(res)=>{
     if(res&&res.ok){
       myName=res.name; LS.t=res.token; LS.n=res.name;
-      mode=res.mode; curRound=res.roundId; roundOpen=res.open;
-      mine = (res.order!=null) ? {order:res.order, ms:res.ms, text:res.text} : null;
+      mode=res.mode; curRound=res.roundId; roundOpen=res.open; sessionReady=true;
+      mine = (res.order!=null) ? {order:res.order, ms:res.ms, text:res.text, choice:res.choice} : null;
       joined=true; setMe(); render();
     } else if(res&&res.reason==="removed"){
       dropTable(res.error);
@@ -316,6 +369,37 @@ sendBtn.onclick = ()=>{
   });
 };
 
+choiceBtns.forEach(b=>b.addEventListener("click",()=>{
+  if(mode!=="choice" || !roundOpen || mine || sendingChoice || !sessionReady) return;
+  selectedChoice=b.dataset.choice;
+  haptic(20); render();
+}));
+choiceSend.onclick=()=>{
+  if(mode!=="choice" || !roundOpen || mine || sendingChoice || !selectedChoice || !sessionReady) return;
+  if(!socket.connected){choiceErr.textContent="Bağlantı yok; bağlanınca tekrar dene.";render();return;}
+  const choice=selectedChoice;
+  sendingChoice=true; choiceErr.textContent=""; render();
+  haptic(45); beep(880,.08);
+  socket.timeout(6000).emit("submitChoice",{roundId:curRound,choice},(err,res)=>{
+    sendingChoice=false;
+    if(err){
+      choiceErr.textContent="Onay alınamadı; tekrar dene. İlk cevabın ulaştıysa değiştirilmez.";
+      render(); return;
+    }
+    if(res&&res.ok){
+      if(res.roundId!==curRound || mode!=="choice") return;
+      mine={order:res.order,ms:res.ms,choice:res.choice};
+      choiceErr.textContent="";
+      selectedChoice=null; render();return;
+    }
+    const reason=res?.reason;
+    if(reason==="closed") {roundOpen=false;choiceErr.textContent="Cevaplama kapandı.";}
+    else if(reason==="stale") choiceErr.textContent="Soru değişmiş; yeni soruyu bekle.";
+    else choiceErr.textContent=res?.error || "Gönderilemedi, tekrar dene.";
+    render();
+  });
+};
+
 buzzBtn.onclick = ()=>{
   if(mode!=="buzzer" || !roundOpen || mine) return;
   haptic(45); beep(880,.08);
@@ -331,7 +415,10 @@ leaveBtn.onclick=()=>{ if(confirm("Takımdan ayrılmak istediğine emin misin?")
 function setConn(ok){
   conn.classList.toggle("off",!ok);
   connTxt.textContent = ok ? "Bağlı" : "Bağlantı kesildi";
+  if(!ok) sessionReady=false;
   if(!ok && joined && !mine) setErr("Bağlantı kesildi. Yazdığın duruyor, bağlanınca gönder.");
+  if(!ok && mode==="choice" && joined && !mine) choiceErr.textContent="Bağlantı kesildi. Seçimin duruyor.";
+  render();
   if(ok) setErr("");
 }
 socket.on("connect", async ()=>{
@@ -342,8 +429,8 @@ socket.on("disconnect", ()=>setConn(false));
 socket.io.on("reconnect_attempt", ()=>{ connTxt.textContent="Yeniden bağlanılıyor…"; });
 
 socket.on("state",(st)=>{
-  mode=st.mode; roundOpen=st.open;
-  if(st.roundId!==curRound){ curRound=st.roundId; }
+  mode=st.mode; roundOpen=st.open; roundRevealed=st.revealed;
+  if(st.roundId!==curRound){ curRound=st.roundId; selectedChoice=null; sendingChoice=false; mine=null; }
   render();
 });
 
@@ -351,7 +438,7 @@ socket.on("state",(st)=>{
 socket.on("you",(y)=>{
   curRound=y.roundId; mode=y.mode; roundOpen=y.open;
   if(y.name){ myName=y.name; LS.n=y.name; setMe(); }
-  mine = (y.order!=null) ? {order:y.order, ms:y.ms, text:y.text} : null;
+  mine = (y.order!=null) ? {order:y.order, ms:y.ms, text:y.text, choice:y.choice} : null;
   render();
 });
 
@@ -360,7 +447,8 @@ socket.on("table:removed", ()=>dropTable("Masanız silindi. Yeni takım adıyla 
 socket.on("round:open",(d)=>{
   if(d&&d.roundId!=null) curRound=d.roundId;
   if(d&&d.mode) mode=d.mode;
-  roundOpen=true; mine=null; sending=false;
+  roundOpen=true; roundRevealed=false; mine=null; sending=false;
+  selectedChoice=null; sendingChoice=false; choiceErr.textContent="";
   ans.value=""; cnt.textContent="0"; ans.style.height="auto";
   sendBtn.disabled=false; sendBtn.textContent="GÖNDER"; setErr("");
   try{AC&&AC.resume&&AC.resume();}catch{}
@@ -368,13 +456,14 @@ socket.on("round:open",(d)=>{
   render();
 });
 socket.on("round:lock", ()=>{
-  roundOpen=false;
+  roundOpen=false; roundRevealed=true;
   if(!mine){ show(waitView); waitTitle.textContent="Süre doldu";
              waitText.textContent="Bu soru kapandı. Sonraki soruyu bekle."; }
   else render();
 });
 socket.on("round:reset", ()=>{
-  roundOpen=false; mine=null; sending=false; setErr("");
+  roundOpen=false; roundRevealed=false; mine=null; sending=false; setErr("");
+  selectedChoice=null; sendingChoice=false; choiceErr.textContent="";
   ans.value=""; cnt.textContent="0"; ans.style.height="auto";
   render();
 });

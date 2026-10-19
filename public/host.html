@@ -30,8 +30,8 @@
   .controls{display:flex; flex-direction:column; gap:12px}
   .grid{display:flex; gap:12px}
 
-  .modes{display:flex; gap:10px}
-  .modes button{flex:1; padding:14px 10px; border-radius:14px; cursor:pointer; font-family:inherit;
+  .modes{display:flex; gap:10px; flex-wrap:wrap}
+  .modes button{flex:1; min-width:120px; padding:14px 10px; border-radius:14px; cursor:pointer; font-family:inherit;
     font-weight:800; font-size:15px; color:#fff; background:rgba(255,255,255,.06);
     border:1.5px solid var(--card-br)}
   .modes button.on{background:rgba(73,201,242,.18); border-color:var(--cyan); color:#fff}
@@ -72,6 +72,62 @@
   .trow button{min-width:44px; min-height:40px; border-radius:10px; border:1px solid var(--card-br);
     background:rgba(255,255,255,.06); color:#fff; font-family:inherit; font-size:14px; cursor:pointer}
   .trow button.del{color:#ffb4c6; border-color:rgba(236,47,123,.4)}
+  .correct-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .correct-option{padding:14px 4px;font-family:inherit;font-weight:900;font-size:22px;color:#fff;
+    background:rgba(255,255,255,.07);border:2px solid var(--card-br);border-radius:12px;cursor:pointer}
+  .correct-option.on{background:rgba(33,165,114,.48);border-color:#66e1ab}
+  .correct-option:disabled{opacity:.6;cursor:not-allowed}
+  .score-row{display:flex;align-items:center;gap:12px;padding:11px 13px;
+    background:rgba(255,255,255,.05);border:1px solid var(--card-br);border-radius:12px}
+  .score-row b{margin-left:auto;color:var(--yellow)}
+  .choice-history{max-height:240px;overflow-y:auto;font-size:12px;color:var(--muted)}
+  .choice-history summary{cursor:pointer;padding:7px 0;font-weight:700;color:#fff}
+  /* v2.4.1 — host için tek tip, erişilebilir onay / giriş penceresi */
+  .host-modal-backdrop[hidden],.host-modal-field[hidden],.host-modal-facts[hidden],.host-modal-error[hidden]{display:none !important}
+  .host-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(8,5,18,.79);
+    -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);display:flex;
+    justify-content:center;align-items:center;padding:20px 14px;overflow-y:auto;overscroll-behavior:contain}
+  .host-modal{width:min(100%,460px);max-height:min(90dvh,720px);overflow:auto;
+    background:linear-gradient(165deg,#302048,#241431);border:1px solid #725687;
+    border-radius:22px;padding:25px;box-shadow:0 24px 85px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.04);
+    animation:hostDialogEnter .18s ease-out;color:#fff}
+  @keyframes hostDialogEnter{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+  .host-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .host-modal-icon{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;flex-shrink:0;
+    background:rgba(255,216,77,.13);border:1px solid rgba(255,216,77,.28);font-size:27px;color:var(--yellow)}
+  .host-modal[data-tone="danger"] .host-modal-icon{background:rgba(236,47,123,.15);border-color:rgba(236,47,123,.40);color:#ff91bd}
+  .host-modal[data-tone="info"] .host-modal-icon{background:rgba(73,201,242,.15);border-color:rgba(73,201,242,.35);color:var(--cyan)}
+  .host-modal-close{border:1px solid var(--card-br);background:rgba(255,255,255,.07);color:#e9d9f8;
+    cursor:pointer;border-radius:11px;width:37px;height:37px;font-size:23px;line-height:1;flex:none}
+  .host-modal h2{font-size:23px;font-weight:900;line-height:1.25;margin:18px 0 9px}
+  .host-modal p{font-size:14px;color:#d7c9e5;line-height:1.6;margin:0}
+  .host-modal-facts{margin:17px 0 0;padding:12px 15px;list-style:none;border:1px solid rgba(255,255,255,.09);
+    background:rgba(255,255,255,.045);border-radius:13px;display:flex;flex-direction:column;gap:10px}
+  .host-modal-facts li{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.4;color:#e6dcef}
+  .host-modal-facts li .fact-icon{color:#82dfad;flex:none;font-weight:900}
+  .host-modal[data-tone="danger"] .host-modal-facts li .fact-icon{color:#ffc171}
+  .host-modal-facts li .fact-icon.good{color:#82dfad}
+  .host-modal-field{margin-top:19px}
+  .host-modal-field label{display:block;font-size:13px;font-weight:700;color:#f0e4f8;margin-bottom:9px}
+  .host-modal-field input{font-family:inherit;width:100%;font-size:16px;padding:13px 14px;border-radius:12px;
+    background:rgba(255,255,255,.075);border:1.5px solid #79618c;color:#fff;outline:none}
+  .host-modal-field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(73,201,242,.15)}
+  .host-modal-field small{color:#c1b0d1;font-size:11px;display:block;margin-top:7px}
+  .host-modal-error{margin-top:12px;color:#ffd0dc;font-size:12px;background:rgba(236,47,123,.15);
+    border:1px solid rgba(236,47,123,.35);padding:10px 12px;border-radius:10px;line-height:1.45}
+  .host-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:23px}
+  .host-modal-actions.one{grid-template-columns:1fr}
+  .host-modal-actions button{min-height:49px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:800;
+    cursor:pointer;padding:11px 13px}
+  .host-modal-actions .cancel{background:rgba(255,255,255,.09);border:1px solid #756083;color:#fff}
+  .host-modal-actions .accept{background:var(--pink);border:1px solid transparent;color:#fff;
+    box-shadow:0 7px 25px rgba(236,47,123,.25)}
+  .host-modal[data-tone="info"] .host-modal-actions .accept{background:var(--cyan);color:#150d24;box-shadow:none}
+  .host-modal-actions button:disabled,.host-modal-close:disabled{opacity:.4;cursor:not-allowed}
+  .host-modal button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+  @media(max-width:420px){.host-modal{padding:19px;border-radius:19px}.host-modal h2{font-size:20px}
+    .host-modal-actions{gap:8px}.host-modal-actions button{font-size:12px;padding:10px 7px}}
+  @media(prefers-reduced-motion:reduce){.host-modal{animation:none}}
   .hide{display:none !important}
 </style>
 </head>
@@ -95,8 +151,20 @@
       <div class="modes">
         <button id="modeAnswer">✍️ Cevap Yazma</button>
         <button id="modeBuzzer">🔔 Buzzer</button>
+        <button id="modeChoice">🔤 Çoktan Seçmeli</button>
       </div>
       <div class="muted" id="modeNote" style="font-size:12px;margin-top:8px"></div>
+    </div>
+
+    <div class="panel card hide" id="correctPanel">
+      <h3>Doğru Şıkkı Belirle · Yalnızca Yönetici Görür</h3>
+      <div class="correct-grid">
+        <button type="button" class="correct-option" data-correct="A">A</button>
+        <button type="button" class="correct-option" data-correct="B">B</button>
+        <button type="button" class="correct-option" data-correct="C">C</button>
+        <button type="button" class="correct-option" data-correct="D">D</button>
+      </div>
+      <p class="muted" id="correctHint" style="font-size:12px;margin:10px 0 0">Önce doğru şıkkı seç. Tur açıldığında değiştirilemez.</p>
     </div>
 
     <div class="panel card">
@@ -107,6 +175,9 @@
       <button class="btn big-open" id="openBtn">🟢 SORUYU AÇ</button>
       <div style="margin-top:12px" id="answerCtl">
         <button class="btn gold reveal" id="revealBtn">🔒 KİLİTLE &amp; GÖSTER</button>
+      </div>
+      <div style="margin-top:12px" class="hide" id="choiceCtl">
+        <button class="btn gold reveal" id="choiceRevealBtn">🔒 KİLİTLE &amp; GÖSTER</button>
       </div>
       <div style="margin-top:12px" id="buzzerCtl">
         <button class="btn sec" style="width:100%;padding:18px" id="lockBtn">⏸ Basmayı Durdur</button>
@@ -126,6 +197,20 @@
       <div class="live" id="liveList"><div class="muted">Henüz cevap yok.</div></div>
     </div>
 
+    <div class="panel card" id="scorePanel">
+      <h3>🏆 Çoktan Seçmeli · Genel Puan Durumu</h3>
+      <div id="scoreHostList" class="tables"><div class="muted">Henüz takım yok.</div></div>
+      <div class="grid" style="margin-top:12px">
+        <button class="btn sec" style="flex:1" id="showScoresBtn">📺 Puan Tablosunu Yansıt</button>
+        <button class="btn sec hide" style="flex:1" id="hideScoresBtn">↩ Sonuç Ekranına Dön</button>
+      </div>
+      <p class="muted" style="font-size:12px;margin-top:9px">Puanlar sadece çoktan seçmeli tur kilitlenince eklenir; mod değiştirince silinmez.</p>
+      <details style="margin-top:12px" id="historyDetails">
+        <summary style="cursor:pointer;font-weight:700">📋 Puan ve soru geçmişi</summary>
+        <div class="choice-history" id="choiceHistory"><div>Henüz sonuç yok.</div></div>
+      </details>
+    </div>
+
     <div class="panel card">
       <h3>Kayıt — <span id="savedCount">0</span> tur saklandı</h3>
       <div class="grid">
@@ -135,6 +220,12 @@
       <div class="muted" style="font-size:12px;margin-top:8px">
         Verilen tüm cevaplar süreleriyle birlikte kaydediliyor. Puan itirazında işine yarar.
       </div>
+    </div>
+
+    <div class="panel card">
+      <h3>Etkinlik Yönetimi</h3>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Yeni etkinlik tüm puanları ve soru geçmişini sıfırlar; takımların bağlantısı korunur.</div>
+      <button class="btn warn" style="width:100%" id="newEventBtn">⚠️ Yeni Etkinlik Başlat</button>
     </div>
 
     <div class="panel card">
@@ -153,12 +244,41 @@
   </section>
 </div>
 
+<!-- Tek modal sistemi: Sonraki soru, Yeni etkinlik, Masa silme, Yeniden adlandırma ve hata bilgileri. -->
+<div id="hostModalOverlay" class="host-modal-backdrop" hidden>
+  <div id="hostModal" class="host-modal" role="dialog" aria-modal="true"
+       aria-labelledby="hostModalTitle" aria-describedby="hostModalDescription" data-tone="warning" tabindex="-1">
+    <form id="hostModalForm" novalidate>
+      <div class="host-modal-head">
+        <div class="host-modal-icon" id="hostModalIcon" aria-hidden="true">↻</div>
+        <button type="button" id="hostModalClose" class="host-modal-close" aria-label="Pencereyi kapat">×</button>
+      </div>
+      <h2 id="hostModalTitle">Onay</h2>
+      <p id="hostModalDescription"></p>
+      <ul class="host-modal-facts" id="hostModalFacts" hidden></ul>
+      <div class="host-modal-field" id="hostModalField" hidden>
+        <label for="hostModalInput" id="hostModalInputLabel"></label>
+        <input type="text" id="hostModalInput" autocomplete="off" spellcheck="false" />
+        <small id="hostModalInputHint"></small>
+      </div>
+      <div class="host-modal-error" id="hostModalError" role="alert" hidden></div>
+      <div class="host-modal-actions" id="hostModalActions">
+        <button type="button" class="cancel" id="hostModalCancel">Vazgeç</button>
+        <button type="submit" class="accept" id="hostModalConfirm">Onayla</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket=io({reconnection:true}); const $=(s)=>document.querySelector(s);
 const login=$("#login"), panel=$("#panel"), pin=$("#pin"), loginErr=$("#loginErr");
 const openBtn=$("#openBtn"), lockBtn=$("#lockBtn"), revealBtn=$("#revealBtn"), nextBtn=$("#nextBtn");
-const modeAnswer=$("#modeAnswer"), modeBuzzer=$("#modeBuzzer"), modeNote=$("#modeNote");
+const modeAnswer=$("#modeAnswer"), modeBuzzer=$("#modeBuzzer"), modeChoice=$("#modeChoice"), modeNote=$("#modeNote");
+const correctPanel=$("#correctPanel"), correctHint=$("#correctHint"), correctBtns=[...document.querySelectorAll("[data-correct]")];
+const choiceCtl=$("#choiceCtl"), choiceRevealBtn=$("#choiceRevealBtn");
+const scoreHostList=$("#scoreHostList"), showScoresBtn=$("#showScoresBtn"), hideScoresBtn=$("#hideScoresBtn");
 const answerCtl=$("#answerCtl"), buzzerCtl=$("#buzzerCtl");
 const pageCtl=$("#pageCtl"), prevPage=$("#prevPage"), nextPage=$("#nextPage"), pageLbl=$("#pageLbl");
 const stateTag=$("#stateTag"), liveList=$("#liveList"), liveTtl=$("#liveTtl");
@@ -202,15 +322,169 @@ async function loadQR(){
     $("#qrImg").src=j.url; const a=$("#joinUrl"); a.textContent=origin; a.href=origin; }catch{}
 }
 
-modeAnswer.onclick=()=>socket.emit("host:setMode",{mode:"answer"});
-modeBuzzer.onclick=()=>socket.emit("host:setMode",{mode:"buzzer"});
-openBtn.onclick=()=>socket.emit("host:open");
+// Tek Socket.IO ACK yolu: onay pencerelerinde yanıtı bekleyip hatayı içeride gösterir.
+function requestHost(event, data={}){
+  if(!socket.connected) return Promise.resolve({ok:false,error:"Sunucu bağlantısı kesildi. Bağlantıyı kontrol et."});
+  return new Promise(resolve=>{
+    socket.timeout(5000).emit(event,data,(err,res)=>{
+      if(err) resolve({ok:false,error:"Sunucu yanıt vermedi. Bağlantını kontrol et."});
+      else resolve(res && typeof res==="object" ? res : {ok:false,error:"Sunucudan geçersiz yanıt geldi."});
+    });
+  });
+}
+
+const modalOverlay=$("#hostModalOverlay"), modalDialog=$("#hostModal"), modalForm=$("#hostModalForm");
+const modalInput=$("#hostModalInput"), modalError=$("#hostModalError"), modalConfirm=$("#hostModalConfirm");
+const modalCancel=$("#hostModalCancel"), modalClose=$("#hostModalClose");
+let modalState=null;
+function modalValid(){
+  if(!modalState || !modalState.input) return true;
+  const val=modalInput.value.trim();
+  if(modalState.input.requiredWord) return val.toLocaleUpperCase("tr-TR")===modalState.input.requiredWord;
+  return val.length>0;
+}
+function updateModalConfirm(){
+  if(!modalState)return;
+  modalConfirm.disabled=modalState.busy || !modalValid();
+}
+function modalBusy(busy){
+  if(!modalState)return;
+  modalState.busy=busy;
+  modalConfirm.textContent=busy?"İşleniyor…":modalState.confirmText;
+  modalCancel.disabled=busy;
+  modalClose.disabled=busy;
+  modalInput.disabled=busy;
+  updateModalConfirm();
+}
+function modalMessage(message){
+  modalError.textContent=message;
+  modalError.hidden=!message;
+}
+function closeHostModal(){
+  if(!modalState || modalState.busy)return;
+  const previous=modalState.previous;
+  modalState=null;
+  modalOverlay.hidden=true;
+  document.body.style.overflow="";
+  modalMessage("");
+  if(previous && previous.isConnected && typeof previous.focus==="function") previous.focus();
+}
+function openHostModal(config){
+  if(modalState?.busy)return;
+  const previous=document.activeElement;
+  modalState={...config,busy:false,previous,confirmText:config.confirmText||"Onayla"};
+  modalDialog.dataset.tone=config.tone||"warning";
+  $("#hostModalIcon").textContent=config.icon||"↻";
+  $("#hostModalTitle").textContent=config.title||"Onay";
+  $("#hostModalDescription").textContent=config.description||"";
+  const facts=$("#hostModalFacts");
+  facts.replaceChildren();
+  for(const fact of (config.facts||[])){
+    const li=document.createElement("li"), i=document.createElement("span"), t=document.createElement("span");
+    const good=typeof fact==="object" && fact.good;
+    i.className="fact-icon"+(good?" good":"");
+    i.textContent=good||config.tone!=="danger"?"✓":"!";
+    t.textContent=typeof fact==="string"?fact:fact.text;
+    li.append(i,t);facts.append(li);
+  }
+  facts.hidden=!(config.facts||[]).length;
+  const field=$("#hostModalField");field.hidden=!config.input;
+  modalInput.value=config.input?.initial||"";
+  modalInput.placeholder=config.input?.placeholder||"";
+  modalInput.maxLength=config.input?.maxLength||30;
+  $("#hostModalInputLabel").textContent=config.input?.label||"";
+  $("#hostModalInputHint").textContent=config.input?.hint||"";
+  modalConfirm.textContent=modalState.confirmText;
+  modalCancel.hidden=config.notice===true;
+  $("#hostModalActions").classList.toggle("one",config.notice===true);
+  modalMessage("");
+  modalOverlay.hidden=false;
+  document.body.style.overflow="hidden";
+  updateModalConfirm();
+  // Beklenmedik onayları önlemek için ilk odak Vazgeç'te; giriş isteyen modallerde input'ta.
+  (config.input?modalInput:config.notice?modalConfirm:modalCancel).focus();
+}
+function notifyHost(message,title="Bilgilendirme"){
+  openHostModal({notice:true,tone:"info",icon:"ⓘ",title,description:message,confirmText:"Tamam"});
+}
+function hostAction(event,data={}){
+  return requestHost(event,data).then(res=>{
+    if(!res.ok) notifyHost(res.error||`İşlem gerçekleştirilemedi (${res.reason||"hata"}).`,"İşlem tamamlanamadı");
+    return res;
+  });
+}
+modalInput.addEventListener("input",()=>{modalMessage("");updateModalConfirm()});
+modalForm.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const cfg=modalState;
+  if(!cfg || cfg.busy)return;
+  if(!modalValid()){
+    modalMessage(cfg.input?.requiredWord?"Devam etmek için YENİ yazmalısın.":"Lütfen geçerli bir takım adı gir.");
+    return;
+  }
+  if(cfg.notice){closeHostModal();return;}
+  modalMessage("");
+  modalBusy(true);
+  try{
+    const res=await cfg.onConfirm(modalInput.value.trim());
+    if(modalState!==cfg)return;
+    if(res?.ok){
+      modalBusy(false);
+      closeHostModal();
+    }else{
+      modalMessage(res?.error||"İşlem gerçekleştirilemedi. Lütfen tekrar dene.");
+    }
+  }catch{
+    if(modalState===cfg)modalMessage("Beklenmedik bir sorun oluştu. Tekrar dene.");
+  }finally{
+    if(modalState===cfg)modalBusy(false);
+  }
+});
+modalCancel.addEventListener("click",closeHostModal);
+modalClose.addEventListener("click",closeHostModal);
+modalOverlay.addEventListener("click",e=>{if(e.target===modalOverlay)closeHostModal()});
+document.addEventListener("keydown",e=>{
+  if(!modalState)return;
+  if(e.key==="Escape"){
+    e.preventDefault();closeHostModal();return;
+  }
+  if(e.key==="Tab"){
+    const focusable=[...modalDialog.querySelectorAll('button:not([disabled]):not([hidden]),input:not([disabled]):not([hidden])')]
+      .filter(el=>el.getClientRects().length>0 && !el.closest('[hidden]'));
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus()}
+  }
+},true);
+modeAnswer.onclick=()=>hostAction("host:setMode",{mode:"answer"});
+modeBuzzer.onclick=()=>hostAction("host:setMode",{mode:"buzzer"});
+modeChoice.onclick=()=>hostAction("host:setMode",{mode:"choice"});
+correctBtns.forEach(btn=>btn.onclick=()=>hostAction("host:setCorrect",{choice:btn.dataset.correct}));
+openBtn.onclick=()=>hostAction("host:open");
 lockBtn.onclick=()=>socket.emit("host:lock");
-revealBtn.onclick=()=>socket.emit("host:lockReveal",{roundId:cur.roundId});
-nextBtn.onclick=()=>{ if(confirm("Bu turu temizleyip sonraki soruya geçilsin mi?")) socket.emit("host:next",{roundId:cur.roundId}); };
+revealBtn.onclick=()=>hostAction("host:lockReveal",{roundId:cur.roundId});
+choiceRevealBtn.onclick=()=>hostAction("host:lockReveal",{roundId:cur.roundId});
+nextBtn.onclick=()=>{
+  const roundId=cur.roundId;
+  openHostModal({tone:"warning",icon:"➜",title:"Sonraki soruya geçilsin mi?",
+    description:"Mevcut sorunun cevap listesi kapatılacak ve yeni soru için hazırlık yapılacak.",
+    facts:["Kazanılan puanlar korunacak.","Cevaplanan turun sonuçları geçmişte saklanacak."],
+    confirmText:"Evet, Geç",onConfirm:()=>requestHost("host:next",{roundId})});
+};
+showScoresBtn.onclick=()=>hostAction("host:showScores",{show:true});
+hideScoresBtn.onclick=()=>hostAction("host:showScores",{show:false});
+$("#newEventBtn").onclick=()=>{
+  if(cur.open){notifyHost("Önce açık turu kilitle.","Tur hâlâ açık");return;}
+  openHostModal({tone:"danger",icon:"⚠",title:"Yeni etkinlik başlatılsın mı?",
+    description:"Bu işlem mevcut yarışmanın puanlarını ve soru geçmişini sıfırlar. Geri alınamaz.",
+    facts:["Tüm puanlar sıfırlanır.","Soru geçmişi ve kayıtlar temizlenir.",{text:"Takımların bağlantıları korunur.",good:true}],
+    input:{label:"Devam etmek için YENİ yaz",placeholder:"YENİ",hint:"Yanlışlıkla sıfırlamayı önlemek için gerekli.",requiredWord:"YENİ",maxLength:20},
+    confirmText:"Etkinliği Başlat",onConfirm:()=>requestHost("host:newEvent",{confirm:"YENI_ETKINLIK"})});
+};
 function download(fmt){
   const t = HT.t;
-  if(!t){ alert("Önce PIN ile giriş yap."); return; }
+  if(!t){ notifyHost("Önce PIN ile giriş yap.","Giriş gerekli"); return; }
   const a=document.createElement("a");
   a.href=`/export?format=${fmt}&token=${encodeURIComponent(t)}`;
   a.download=""; document.body.appendChild(a); a.click(); a.remove();
@@ -224,32 +498,49 @@ nextPage.onclick=()=>socket.emit("host:page",{page:(cur.page||0)+1});
 socket.on("state",(st)=>{
   cur=st;
   const isAnswer = st.mode==="answer";
+  const isChoice = st.mode==="choice";
+  const isBuzzer = st.mode==="buzzer";
 
   // mod secimi (tur acikken kilitli)
   modeAnswer.classList.toggle("on", isAnswer);
-  modeBuzzer.classList.toggle("on", !isAnswer);
-  modeAnswer.disabled = st.open; modeBuzzer.disabled = st.open;
+  modeBuzzer.classList.toggle("on", isBuzzer);
+  modeChoice.classList.toggle("on", isChoice);
+  modeAnswer.disabled = st.open; modeBuzzer.disabled = st.open; modeChoice.disabled=st.open;
   modeNote.textContent = st.open
     ? "Tur açıkken mod değiştirilemez."
     : (isAnswer ? "Takımlar cevabı yazıp gönderir; cevaplar sen açana kadar projeksiyonda görünmez."
+                : isChoice ? "Doğru şıkkı seç, cevaplamayı aç; sonuçta hız ve puanlar otomatik hesaplanır."
                 : "En hızlı basan kazanır; cevaplar sözlü alınır.");
 
   answerCtl.classList.toggle("hide", !isAnswer);
-  buzzerCtl.classList.toggle("hide", isAnswer);
+  choiceCtl.classList.toggle("hide", !isChoice);
+  buzzerCtl.classList.toggle("hide", !isBuzzer);
+  correctPanel.classList.toggle("hide", !isChoice);
+  correctBtns.forEach(b=>{
+    b.classList.toggle("on",b.dataset.correct===st.correctChoice);
+    b.disabled=st.open||st.revealed;
+  });
+  correctHint.textContent=st.open ? `Doğru şık: ${st.correctChoice} · Tur açık, değiştirilemez.`
+    : st.revealed ? `Doğru şık: ${st.correctChoice} · Sonraki soruya geçerek yeni şık seç.`
+    : st.correctChoice ? `Doğru şık ${st.correctChoice} olarak kaydedildi. İşaretlemeyi açabilirsin.`
+    : "Önce doğru şıkkı seç. Bu bilgi oyunculara ve projeksiyona gönderilmez.";
 
   // durum etiketi
   if(st.open){ stateTag.textContent="AÇIK"; stateTag.className="state-tag open"; }
   else if(st.revealed){ stateTag.textContent="GÖSTERİLDİ"; stateTag.className="state-tag rev"; }
   else { stateTag.textContent="KAPALI"; stateTag.className="state-tag idle"; }
 
-  openBtn.disabled = st.open;
+  openBtn.disabled = st.open || (isChoice && (!st.correctChoice || st.revealed));
+  nextBtn.disabled = st.open;
+  $("#newEventBtn").disabled = st.open;
   openBtn.textContent = st.open
-    ? (isAnswer ? `🟢 CEVAPLAR AÇIK — ${st.answered}/${st.connectedCount}` : "🟢 BUZZER AÇIK")
-    : "🟢 SORUYU AÇ";
+    ? (isBuzzer ? "🟢 BUZZER AÇIK" : `🟢 CEVAPLAR AÇIK — ${st.answered}/${st.expected}`)
+    : (isChoice ? (st.revealed ? "↻ SONRAKİ SORUYA GEÇ" : st.correctChoice ? "🟢 İŞARETLEMEYİ AÇ" : "ÖNCE DOĞRU ŞIKKI SEÇ") : "🟢 SORUYU AÇ");
   revealBtn.disabled = !st.open && !st.answered;
+  choiceRevealBtn.disabled = !st.open || !isChoice;
 
   // sayfa kontrolleri sadece sonuclar gosterilirken ve birden fazla sayfa varsa
-  const showPager = isAnswer && st.revealed && st.pageCount>1;
+  const showPager = (isAnswer || isChoice) && st.revealed && st.pageCount>1 && st.boardView!=="scores";
   pageCtl.classList.toggle("hide", !showPager);
   if(showPager){
     pageLbl.textContent = `${(st.page||0)+1} / ${st.pageCount}`;
@@ -258,16 +549,31 @@ socket.on("state",(st)=>{
   }
 
   // gelen cevaplar (host her zaman gorur)
-  liveTtl.textContent = isAnswer ? `Gelen Cevaplar (${st.answered})` : `Basma Sırası (${st.answered})`;
+  liveTtl.textContent = isChoice ? `Şık Gönderenler (${st.answered})` : isAnswer ? `Gelen Cevaplar (${st.answered})` : `Basma Sırası (${st.answered})`;
   liveList.innerHTML = (st.entries&&st.entries.length)
     ? st.entries.map(e=>{
         const c=e.order<=3?`p${e.order}`:""; const r=e.order<=3?medal[e.order-1]:e.order+".";
-        const tx=e.text?`<div class="tx">${esc(e.text)}</div>`:"";
+        const tx=isChoice ? `<div class="tx">${esc(e.choice||"—")}${st.revealed ? ` · ${e.points>0?"✓":"✗"} ${e.points>0?"+"+e.points+" P":"+0 P"}` : ""}</div>`
+          : e.text?`<div class="tx">${esc(e.text)}</div>`:"";
         return `<div class="lo ${c}"><div class="r">${r}</div>
                   <div class="mid"><div class="n">${esc(e.name)}</div>${tx}</div>
                   <div class="m">${(e.ms/1000).toFixed(2)} sn</div></div>`;
       }).join("")
-    : `<div class="muted">${isAnswer?"Henüz cevap yok.":"Henüz basan yok."}</div>`;
+    : `<div class="muted">${isBuzzer?"Henüz basan yok.":"Henüz cevap yok."}</div>`;
+
+  // Genel skor host'a her zaman gorunur, projeksiyona sadece host isterse.
+  const scores=st.leaderboard||[];
+  scoreHostList.innerHTML=scores.length ? scores.map(t=>
+    `<div class="score-row"><span>${t.rank}.</span><span>${esc(t.name)}</span><b>${t.score} P</b></div>`).join("")
+    : `<div class="muted">Henüz takım yok.</div>`;
+  showScoresBtn.classList.toggle("hide",st.boardView==="scores");
+  hideScoresBtn.classList.toggle("hide",st.boardView!=="scores");
+  showScoresBtn.disabled=st.open;
+  const past=st.choiceHistory||[];
+  $("#choiceHistory").innerHTML=past.length ? [...past].reverse().map(h=>
+    `<details><summary>Soru ${h.roundId} · Doğru: ${esc(h.correctChoice)}</summary>`+
+    (h.entries||[]).map(e=>`<div style="padding:4px 8px">${esc(e.name)} · ${esc(e.choice)} · ${(e.ms/1000).toFixed(2)} sn · +${e.points} P</div>`).join("")+
+    `</details>`).join("") : `<div>Henüz çoktan seçmeli sonuç yok.</div>`;
 
   const sc=$("#savedCount"); if(sc) sc.textContent = st.savedRounds ?? 0;
 
@@ -280,9 +586,21 @@ socket.on("state",(st)=>{
       <button class="del" data-del="${t.id}" title="Sil">Sil</button></div>`).join("")
     : `<div class="muted">Bağlı masa yok.</div>`;
   tablesEl.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{
-    if(confirm("Bu masayı silmek istediğine emin misin?")) socket.emit("host:removeTable",{tableId:x.dataset.del},(res)=>{ if(res&&!res.ok) alert(res.error||"Masa silinemedi"); }); });
+    const tableId=x.dataset.del;
+    const name=x.closest(".trow")?.querySelector(".nm")?.textContent||"Bu takım";
+    openHostModal({tone:"danger",icon:"⚠",title:"Takım silinsin mi?",
+      description:`${name} yarışmadan çıkarılacak. Bu takımın puanları da silinecek.`,
+      facts:["Aktif tur sırasında silme yapılamaz.","Bu işlem geri alınamaz."],
+      confirmText:"Evet, Sil",onConfirm:()=>requestHost("host:removeTable",{tableId})});
+  });
   tablesEl.querySelectorAll("[data-rn]").forEach(x=>x.onclick=()=>{
-    const n=prompt("Yeni takım adı:"); if(n&&n.trim()) socket.emit("host:renameTable",{tableId:x.dataset.rn,name:n.trim()}); });
+    const tableId=x.dataset.rn;
+    const name=x.closest(".trow")?.querySelector(".nm")?.textContent||"";
+    openHostModal({tone:"info",icon:"✎",title:"Takım adını değiştir",
+      description:"Yeni ad oyuncuların ekranına ve puan tablosuna yansıyacak.",
+      input:{label:"Takım adı",initial:name,maxLength:24,placeholder:"Yeni takım adını yaz",hint:"En fazla 24 karakter."},
+      confirmText:"Kaydet",onConfirm:(n)=>requestHost("host:renameTable",{tableId,name:n})});
+  });
 });
 </script>
 </body>

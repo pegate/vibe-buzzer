@@ -1,16 +1,18 @@
 {
   "name": "vibe-buzzer",
-  "version": "2.3.0",
-  "description": "The Vibe Project - QuizNight canli yarisma sistemi (cevap yazma + buzzer)",
+  "version": "2.4.1",
+  "description": "The Vibe Project - QuizNight (cevap yazma + buzzer + çoktan seçmeli + puanlar)",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node test/sim.mjs && node test/hardening.mjs",
+    "test": "node test/run-all.mjs",
     "test:restart": "node test/restart-recovery.mjs",
     "test:visual": "node test/visual.mjs",
-    "test:maxlen": "node test/maxlen.mjs"
+    "test:maxlen": "node test/maxlen.mjs",
+    "test:choice": "node test/choice.mjs",
+    "test:modals": "node test/host-modals.mjs"
   },
   "engines": {
     "node": ">=18"

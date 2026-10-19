@@ -6,6 +6,7 @@
 //   answer  -> takimlar cevabi YAZAR; cevaplar host "goster" diyene kadar
 //              projeksiyona HIC gonderilmez (kopya olmasin)
 //   buzzer  -> en hizli basan (rafta duruyor, host secebilir)
+//   choice  -> A/B/C/D secimi, dogru cevabin hizina gore puanlama
 //
 // V2.1 — canli etkinlik sertlestirmesi:
 //   - gelen her mesaj dogrulanir; bozuk mesaj sunucuyu DUSUREMEZ
@@ -35,7 +36,8 @@ const HOST_PIN = String(process.env.HOST_PIN || "4826");
 const MAX_TABLES = Number(process.env.MAX_TABLES || 60);
 const MAX_ANSWER = 120;   // uzun cevaplara yeter, tasmayi da engeller
 const MAX_NAME = 24;
-const PAGE_SIZE = 6;      // 720p projeksiyonda tasmadan sigan takim sayisi
+const PAGE_SIZE = 6;      // mevcut cevap/buzzer gosterimi icin
+const CHOICE_PAGE_SIZE = 5; // cevap dagilimi da ustte oldugundan 720p icin
 
 // --- PIN deneme sinirlamasi (soket bazli)
 const PIN_MAX_TRIES = 6;        // bu soketten en fazla kac deneme
@@ -82,7 +84,8 @@ app.get("/export", (req, res) => {
   if (round.entries.length) {
     all.push({
       roundId: round.id, mode: round.mode, at: new Date().toISOString(),
-      entries: round.entries.map(({ order, name, ms, text }) => ({ order, name, ms, text })),
+      correctChoice: round.mode === "choice" && round.revealed ? round.correctChoice : null,
+      entries: round.entries.map(({ order, name, ms, text, choice, points }) => ({ order, name, ms, text, choice, points })),
     });
   }
 
@@ -96,10 +99,10 @@ app.get("/export", (req, res) => {
 
   // CSV: Excel'in Turkce karakterleri dogru okumasi icin BOM + noktali virgul
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const rows = [["tur", "mod", "zaman", "sira", "takim", "cevap", "saniye"].join(";")];
+  const rows = [["tur", "mod", "zaman", "sira", "takim", "cevap", "saniye", "sik", "puan", "dogru_sik"].join(";")];
   for (const r of all) {
     for (const e of r.entries) {
-      rows.push([r.roundId, r.mode, r.at, e.order, e.name, e.text ?? "", (e.ms / 1000).toFixed(2)]
+      rows.push([r.roundId, r.mode, r.at, e.order, e.name, e.text ?? "", (e.ms / 1000).toFixed(2), e.choice ?? "", e.points ?? "", r.correctChoice ?? ""]
         .map(esc).join(";"));
     }
   }
@@ -131,6 +134,7 @@ const tables = new Map();
 const round = {
   id: 0, mode: "answer", open: false, revealed: false,
   openedAt: null, expected: 0, page: 0, entries: [],
+  correctChoice: null, scored: false,
 };
 const hostTokens = new Set();
 // Host'un sildigi masalarin token'lari; eski telefon geri gelip masayi yeniden kurmasin.
@@ -140,6 +144,31 @@ const revokedTokens = new Set();
 // elinde yazili kayit kalsin diye tutuluyor; /export ile indirilir.
 const history = [];
 const MAX_HISTORY = 60;
+// Puanlar sadece coktan secmeli sorularda verilir, tur sonunda kesinlesir.
+// Sunucu yeniden baslatilinca sifirlanir (bu surumde kalici veri istenmiyor).
+const choiceScores = new Map();  // tableId -> toplam puan
+const choiceHistory = [];        // puan itirazlari icin tur dokumu
+let boardView = "round";         // "round" | "scores"
+let eventNumber = 1;
+const CHOICES = ["A", "B", "C", "D"];
+function leaderboard() {
+  const rows = [...tables.values()].map(t => ({
+    tableId: t.id, name: t.name, score: choiceScores.get(t.id) || 0,
+  })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "tr"));
+  let lastScore = null, lastRank = 0;
+  return rows.map((row, i) => {
+    if (row.score !== lastScore) { lastRank = i + 1; lastScore = row.score; }
+    return { ...row, rank: lastRank };
+  });
+}
+function correctEntries() {
+  return round.entries.filter(e => e.choice === round.correctChoice);
+}
+function choiceDistribution() {
+  const counts = { A: 0, B: 0, C: 0, D: 0 };
+  for (const e of round.entries) if (CHOICES.includes(e.choice)) counts[e.choice]++;
+  return counts;
+}
 
 function archiveRound() {
   if (!round.entries.length) return;
@@ -147,7 +176,7 @@ function archiveRound() {
     roundId: round.id,
     mode: round.mode,
     at: new Date().toISOString(),
-    entries: round.entries.map(({ order, name, ms, text }) => ({ order, name, ms, text })),
+    entries: round.entries.map(({ order, name, ms, text, choice, points }) => ({ order, name, ms, text, choice, points })),
   });
   while (history.length > MAX_HISTORY) history.shift();
 }
@@ -158,7 +187,10 @@ const publicTables = () =>
     .sort((a, b) => a.name.localeCompare(b.name, "tr"));
 
 const connectedCount = () => [...tables.values()].filter((t) => t.connected).length;
-const pageCount = () => Math.max(1, Math.ceil(round.entries.length / PAGE_SIZE));
+const pageCount = () => Math.max(1, Math.ceil(
+  (round.mode === "choice" && round.revealed ? correctEntries().length : round.entries.length) /
+  (round.mode === "choice" ? CHOICE_PAGE_SIZE : PAGE_SIZE)
+));
 
 // Payda: tur basinda sabitlenir. Cevaplayan biri koparsa "2 / 1" gibi
 // sacma bir sayac cikmasin diye cevap sayisindan asagi inemez.
@@ -172,17 +204,34 @@ function stateFor(role) {
     mode: round.mode, roundId: round.id, open: round.open, revealed: round.revealed,
     answered: round.entries.length, expected: expectedCount(),
     tables: publicTables(), connectedCount: connectedCount(), totalCount: tables.size,
-    page: round.page, pageCount: pageCount(), pageSize: PAGE_SIZE,
-    savedRounds: history.length,
+    page: round.page, pageCount: pageCount(), pageSize: round.mode === "choice" ? CHOICE_PAGE_SIZE : PAGE_SIZE,
+    savedRounds: history.length, eventNumber,
   };
-  if (role === "host") return { ...base, entries: round.entries };
+  if (role === "host") return {
+    ...base, entries: round.entries, correctChoice: round.correctChoice,
+    boardView, leaderboard: leaderboard(), choiceHistory: choiceHistory,
+    choiceDistribution: (round.mode === "choice" && round.revealed) ? choiceDistribution() : null,
+  };
   if (role === "board") {
-    const safe = (round.mode === "answer" && !round.revealed)
-      ? round.entries.map(({ tableId, name, order, ms }) => ({ tableId, name, order, ms }))
-      : round.entries;
-    return { ...base, entries: safe };
+    // Projeksiyona dogru sik ve hangi takimin hangi siki sectigi GOSTERIMDEN ONCE gitmez.
+    // Yanlis cevaplayanlar, gosterimden sonra da sonuclar listesine GONDERILMEZ.
+    const entries = round.mode === "choice"
+      ? (round.revealed ? correctEntries().map(({tableId, name, ms, correctRank, points}) =>
+        ({tableId, name, ms, correctRank, points}))
+        : round.entries.map(({tableId, name, order, ms}) => ({tableId, name, order, ms})))
+      : (round.mode === "answer" && !round.revealed)
+        ? round.entries.map(({ tableId, name, order, ms }) => ({ tableId, name, order, ms }))
+        : round.entries;
+    const shown = boardView === "scores" && !round.open;
+    return {
+      ...base, entries, boardView: shown ? "scores" : "round",
+      ...(round.mode === "choice" && round.revealed ? {
+        correctChoice: round.correctChoice, choiceDistribution: choiceDistribution(),
+      } : {}),
+      ...(shown ? { leaderboard: leaderboard() } : {}),
+    };
   }
-  return { ...base, entries: [] };   // oyuncu: baskasinin cevabini hic almaz
+  return { ...base, entries: [] };   // oyuncu: baska takimin cevabini asla almaz
 }
 
 function broadcast() {
@@ -200,6 +249,7 @@ function youPayload(tableId) {
     roundId: round.id, mode: round.mode, open: round.open,
     name: t ? t.name : null,                       // host ismi degistirdiyse telefon da gunceller
     order: e ? e.order : null, ms: e ? e.ms : null, text: e ? e.text : null,
+    choice: e ? e.choice ?? null : null,
   };
 }
 function sendYou(tableId) {
@@ -243,6 +293,8 @@ io.on("connection", (socket) => {
     if (tk && revokedTokens.has(tk))
       return cb && cb({ ok: false, reason: "removed", error: "Masanız silindi. Yeni takım adıyla katıl." });
 
+    if (role === "host")
+      return cb && cb({ ok: false, error: "Bu bağlantının rolü değiştirilemez" });
     role = "player";
 
     // bu socket zaten bir masaya bagliysa yeni masa yaratma.
@@ -282,11 +334,13 @@ io.on("connection", (socket) => {
         ok: true, token: t.token, tableId: t.id, name: t.name,
         mode: round.mode, roundId: round.id, open: round.open,
         order: e ? e.order : null, ms: e ? e.ms : null, text: e ? e.text : null,
+        choice: e ? e.choice ?? null : null,
       });
     }
   }));
 
   socket.on("board:hello", guard("board:hello", () => {
+    if (role === "player" || role === "host") return;
     role = "board"; setRoom(socket, "board"); socket.emit("state", stateFor("board"));
   }));
 
@@ -373,6 +427,31 @@ io.on("connection", (socket) => {
     broadcast();
   }));
 
+  // --- COKTAN SECMELI: bir secim + onay ile tek seferlik gonderim
+  socket.on("submitChoice", guard("submitChoice", (payload, cb) => {
+    const { roundId, choice } = safeObj(payload);
+    if (role !== "player" || !myTableId) return cb && cb({ ok: false, reason: "auth" });
+    if (round.mode !== "choice") return cb && cb({ ok: false, reason: "mode" });
+    if (asInt(roundId) !== round.id) return cb && cb({ ok: false, reason: "stale" });
+    const mine = entryOf(myTableId);
+    if (mine) return cb && cb({
+      ok: true, already: true, order: mine.order, ms: mine.ms,
+      choice: mine.choice, roundId: round.id,
+    });
+    if (!round.open) return cb && cb({ ok: false, reason: "closed" });
+    if (!CHOICES.includes(choice)) return cb && cb({ ok: false, reason: "invalid" });
+    const table = tables.get(myTableId);
+    if (!table) return cb && cb({ ok: false, reason: "auth" });
+    const entry = {
+      tableId: myTableId, name: table.name,
+      order: round.entries.length + 1,
+      ms: Math.round(nowMono() - round.openedAt), choice,
+    };
+    round.entries.push(entry);
+    cb && cb({ ok: true, order: entry.order, ms: entry.ms, choice, roundId: round.id });
+    broadcast();
+  }));
+
   // ----------------------------------------------------------- yonetici
   const isHost = (cb) => {
     if (role !== "host") { cb && cb({ ok: false, error: "Yetki yok" }); return false; }
@@ -383,21 +462,38 @@ io.on("connection", (socket) => {
     const { mode } = safeObj(payload);
     if (!isHost(cb)) return;
     if (round.open) return cb && cb({ ok: false, reason: "open" });
-    if (mode !== "buzzer" && mode !== "answer") return cb && cb({ ok: false });
+    if (!["buzzer", "answer", "choice"].includes(mode)) return cb && cb({ ok: false });
     archiveRound();
-    round.mode = mode;
+    round.mode = mode; boardView = "round";
+    round.correctChoice = null; round.scored = false;
     round.revealed = false; round.openedAt = null; round.expected = 0;
     round.page = 0; round.entries = [];
     io.emit("round:reset"); broadcast();
     cb && cb({ ok: true, mode: round.mode });
   }));
 
+  // Host, yalnizca secmeli tur kapali ve gosterilmemisken dogru siki belirler.
+  socket.on("host:setCorrect", guard("host:setCorrect", (payload, cb) => {
+    if (!isHost(cb)) return;
+    if (round.mode !== "choice" || round.open || round.revealed || round.entries.length)
+      return cb && cb({ ok: false, reason: "state", error: "Şu anda doğru şık değiştirilemez" });
+    const choice = safeObj(payload).choice;
+    if (!CHOICES.includes(choice)) return cb && cb({ ok: false, reason: "invalid" });
+    round.correctChoice = choice;
+    broadcast();
+    cb && cb({ ok: true });
+  }));
+
   socket.on("host:open", guard("host:open", (payload, cb) => {
     if (!isHost(cb)) return;
     if (round.open) return cb && cb({ ok: true, already: true, roundId: round.id });
+    if (round.mode === "choice" && round.revealed)
+      return cb && cb({ ok: false, reason: "next", error: "Önce Sonraki Soru ile yeni tura geç" });
+    if (round.mode === "choice" && !CHOICES.includes(round.correctChoice))
+      return cb && cb({ ok: false, reason: "correct", error: "Önce doğru şıkkı seç" });
     archiveRound();
     round.id += 1;
-    round.open = true; round.revealed = false;
+    round.open = true; round.revealed = false; round.scored = false; boardView = "round";
     round.openedAt = nowMono();
     round.expected = connectedCount();     // payda burada sabitlenir
     round.page = 0; round.entries = [];
@@ -417,7 +513,30 @@ io.on("connection", (socket) => {
     if (!isHost(cb)) return;
     const { roundId } = safeObj(payload);
     if (asInt(roundId) !== round.id) return cb && cb({ ok: false, reason: "stale" });
+    if (round.mode !== "answer" && round.mode !== "choice")
+      return cb && cb({ ok: false, reason: "mode" });
+    // Ayni kilitle komutu iki kez gelirse puanlar iki kez eklenemez.
+    if (round.revealed) return cb && cb({ ok: true, already: true, count: round.entries.length });
+    if (!round.open) return cb && cb({ ok: false, reason: "closed" });
     round.open = false; round.revealed = true; round.page = 0;
+    if (round.mode === "choice" && !round.scored) {
+      let rank = 0;
+      for (const entry of round.entries) {
+        entry.points = 0;
+        if (entry.choice !== round.correctChoice) continue;
+        rank += 1;
+        entry.correctRank = rank;
+        entry.points = rank === 1 ? 10 : rank <= 3 ? 8 : 7;
+        choiceScores.set(entry.tableId, (choiceScores.get(entry.tableId) || 0) + entry.points);
+      }
+      choiceHistory.push({
+        roundId: round.id, correctChoice: round.correctChoice,
+        at: new Date().toISOString(),
+        entries: round.entries.map(({tableId,name,choice,ms,points,correctRank}) =>
+          ({tableId,name,choice,ms,points,correctRank: correctRank || null})),
+      });
+      round.scored = true;
+    }
     io.emit("round:lock"); broadcast();
     cb && cb({ ok: true, count: round.entries.length });
   }));
@@ -435,11 +554,38 @@ io.on("connection", (socket) => {
     if (!isHost(cb)) return;
     const { roundId } = safeObj(payload);
     if (asInt(roundId) !== round.id) return cb && cb({ ok: false, reason: "stale" });
+    if (round.open) return cb && cb({ ok: false, reason: "open", error: "Önce turu kilitle" });
     archiveRound();
-    round.open = false; round.revealed = false;
+    round.open = false; round.revealed = false; boardView = "round";
     round.openedAt = null; round.expected = 0; round.page = 0; round.entries = [];
+    round.correctChoice = null; round.scored = false;
     io.emit("round:reset"); broadcast();
     cb && cb({ ok: true });
+  }));
+
+  socket.on("host:showScores", guard("host:showScores", (payload, cb) => {
+    if (!isHost(cb)) return;
+    if (round.open) return cb && cb({ ok: false, reason: "open", error: "Önce turu kilitle" });
+    const show = safeObj(payload).show;
+    if (typeof show !== "boolean") return cb && cb({ ok: false, reason: "invalid" });
+    boardView = show ? "scores" : "round";
+    broadcast();
+    cb && cb({ ok: true, boardView });
+  }));
+
+  socket.on("host:newEvent", guard("host:newEvent", (payload, cb) => {
+    if (!isHost(cb)) return;
+    if (round.open) return cb && cb({ ok: false, reason: "open", error: "Tur açıkken yeni etkinlik başlatılamaz" });
+    if (safeObj(payload).confirm !== "YENI_ETKINLIK")
+      return cb && cb({ ok: false, reason: "confirm" });
+    choiceScores.clear(); choiceHistory.length = 0; history.length = 0;
+    eventNumber += 1;
+    round.id += 1; // eski cevabın gecikmiş ACK'ı yeni etkinliği etkilemesin
+    round.open = false; round.revealed = false; round.openedAt = null;
+    round.expected = 0; round.page = 0; round.entries = [];
+    round.correctChoice = null; round.scored = false; boardView = "round";
+    io.emit("round:reset"); broadcast();
+    cb && cb({ ok: true, eventNumber });
   }));
 
   socket.on("host:removeTable", guard("host:removeTable", (payload, cb) => {
@@ -453,6 +599,7 @@ io.on("connection", (socket) => {
       for (const sid of t.sockets) io.to(sid).emit("table:removed");
     }
     tables.delete(tableId);
+    choiceScores.delete(tableId);
     round.entries = round.entries.filter((e) => e.tableId !== tableId);
     round.entries.forEach((e, i) => { e.order = i + 1; });
     round.page = Math.min(round.page, pageCount() - 1);
@@ -486,7 +633,7 @@ io.on("connection", (socket) => {
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`\n  The Vibe Project — QuizNight (V2.1)`);
+  console.log(`\n  The Vibe Project — QuizNight (V2.4 Çoktan Seçmeli)`);
   console.log(`  Oyuncu  : http://localhost:${PORT}/`);
   console.log(`  Sunum   : http://localhost:${PORT}/board`);
   console.log(`  Yonetici: http://localhost:${PORT}/host`);
