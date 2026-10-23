@@ -224,7 +224,7 @@
 
     <div class="panel card">
       <h3>Etkinlik Yönetimi</h3>
-      <div class="muted" style="font-size:12px;margin-bottom:10px">Yeni etkinlik tüm puanları ve soru geçmişini sıfırlar; takımların bağlantısı korunur.</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Yeni etkinlik tüm puanları, geçmişi ve takım kayıtlarını siler. Her telefon yeniden takım adı girer.</div>
       <button class="btn warn" style="width:100%" id="newEventBtn">⚠️ Yeni Etkinlik Başlat</button>
     </div>
 
@@ -478,7 +478,7 @@ $("#newEventBtn").onclick=()=>{
   if(cur.open){notifyHost("Önce açık turu kilitle.","Tur hâlâ açık");return;}
   openHostModal({tone:"danger",icon:"⚠",title:"Yeni etkinlik başlatılsın mı?",
     description:"Bu işlem mevcut yarışmanın puanlarını ve soru geçmişini sıfırlar. Geri alınamaz.",
-    facts:["Tüm puanlar sıfırlanır.","Soru geçmişi ve kayıtlar temizlenir.",{text:"Takımların bağlantıları korunur.",good:true}],
+    facts:["Tüm puanlar sıfırlanır.","Soru geçmişi ve kayıtlar temizlenir.","Eski takımlar kaldırılır; telefonlar yeniden takım adı girer."],
     input:{label:"Devam etmek için YENİ yaz",placeholder:"YENİ",hint:"Yanlışlıkla sıfırlamayı önlemek için gerekli.",requiredWord:"YENİ",maxLength:20},
     confirmText:"Etkinliği Başlat",onConfirm:()=>requestHost("host:newEvent",{confirm:"YENI_ETKINLIK"})});
 };

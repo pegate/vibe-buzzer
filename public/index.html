@@ -287,7 +287,7 @@ function render(){
 // ---------------------------------------------------------- katilim
 // Host masayi sildi: eski token'i birak, katilim ekranina don.
 function dropTable(msg){
-  LS.clear(); joined=false; mine=null; myName=null; sending=false;
+  LS.clear(); nameInput.value=""; joined=false; mine=null; myName=null; sending=false;
   selectedChoice=null; sendingChoice=false; sessionReady=false; roundRevealed=false;
   setMe(); leaveBtn.classList.add("hide");
   joinBtn.disabled=false; joinBtn.textContent="Katıl";
@@ -302,7 +302,7 @@ function doJoin(name){
       mine = (res.order!=null) ? {order:res.order, ms:res.ms, text:res.text, choice:res.choice} : null;
       joined=true; setMe(); render();
     } else if(res&&res.reason==="removed"){
-      dropTable(res.error);
+      dropTable("Eski takım oturumu artık geçerli değil. Yeni takım adıyla katıl.");
     }
     r(res);
   }));
@@ -443,6 +443,12 @@ socket.on("you",(y)=>{
 });
 
 socket.on("table:removed", ()=>dropTable("Masanız silindi. Yeni takım adıyla katıl."));
+// Yalnizca YENI ETKINLIK olayi kimligi temizler; soru arasi ve kopma TEMIZLEMEZ.
+socket.on("event:restart", ()=>{
+  dropTable();
+  nameInput.placeholder="Yeni etkinlik için takım adı";
+  nameInput.focus();
+});
 
 socket.on("round:open",(d)=>{
   if(d&&d.roundId!=null) curRound=d.roundId;

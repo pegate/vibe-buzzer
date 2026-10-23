@@ -149,7 +149,7 @@ Tek Node.js süreci için tasarlandı; birden fazla instance ile çalıştırma 
 4. Host **KİLİTLE & GÖSTER** dediğinde doğru cevap verenler sunucu kabul sırasına göre puan alır: **1. doğru +10**, **2. ve 3. doğru +8**, **sonraki doğrular +7**, **yanlış/boş 0**. Aynı kilitleme komutunun ikinci kez gelmesi puanı artırmaz.
 5. Projeksiyonda **doğru şık, A–D cevap dağılımı ve sadece doğru cevaplayanların hız/puan sıralaması** aynı anda görünür. Beşten fazla doğru cevap varsa host **Önceki / Sonraki** liste düğmeleriyle dolaşır. Yanlış/cevapsız takımlar sonuç isim listesinde gösterilmez.
 6. Host **Puan Tablosunu Yansıt** ile biriken toplam puanları projeksiyona gönderir; **Sonuç Ekranına Dön** ile geri döner. Puanlar mod değiştirilince ve sonraki soruya geçince **korunur**. Eşit puanlarda sıralama derecesi aynıdır.
-7. **Yeni Etkinlik Başlat** için host açık turu kapatır ve onay metni olarak `YENİ` yazar. Bütün puanlar ve soru geçmişi silinir, ancak **takımların bağlantıları ve adları korunur**.
+7. **Yeni Etkinlik Başlat** için host açık turu kapatır ve onay metni olarak `YENİ` yazar. Bütün puanlar, soru geçmişi ve eski takım kayıtları silinir. Telefonlar **yeni takım adı girişine** döner. Normal soru aralarında takım oturumu ve puanlar korunur.
 8. Host panelindeki **Puan ve Soru Geçmişi** ayrıntısında her takımın hangi şıkkı ne kadar sürede işaretlediği ve ne kadar puan aldığı görülebilir. `/export` üzerinden CSV/JSON alındığında çoktan seçmeli şık/puan/doğru şık bilgileri de kayıt edilir.
 
 ### Sunucu / güvenlik notları

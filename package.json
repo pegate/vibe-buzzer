@@ -1,6 +1,6 @@
 {
   "name": "vibe-buzzer",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "The Vibe Project - QuizNight (cevap yazma + buzzer + çoktan seçmeli + puanlar)",
   "type": "module",
   "main": "server.js",

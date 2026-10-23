@@ -76,6 +76,12 @@ try {
   const points=stBoard.entries.map(e=>e.points);
   ok(points[0]===10 && points[1]===8 && points[2]===8 && points.slice(3).every(p=>p===7),
     'Puanlama 10/8/8/7 olarak dağıtıldı');
+  // Ara / kilitli telefon / ayni etkinlik: eski token puani korur.
+  const breakPhone=await connect();opened.push(breakPhone);
+  const breakJoin=await emit(breakPhone,'join',{name:'Gecici isim',token:players[1].token});
+  ok(breakJoin.ok && breakJoin.tableId===players[1].id && breakJoin.name==='Takım 2' &&
+     stHost.leaderboard.find(t=>t.tableId===players[1].id)?.score===10,
+     'Ara sonrasi tokenla donen telefon ayni takim ve puani koruyor');
   const twice=await emit(host,'host:lockReveal',{roundId:rid});
   await wait(80);
   ok(twice.ok && twice.already && stHost.leaderboard.reduce((a,r)=>a+r.score,0)===firstScored,
@@ -108,11 +114,19 @@ try {
   ok(!(await emit(host,'host:newEvent',{confirm:'hayır'})).ok,'Onaysız yeni etkinlik reddedildi');
   ok((await emit(host,'host:newEvent',{confirm:'YENI_ETKINLIK'})).ok,'Yeni etkinlik başlatıldı');
   await wait(80);
-  ok(stHost.leaderboard.every(t=>t.score===0) && stHost.choiceHistory.length===0 && stHost.savedRounds===0,
-    'Puanlar ve geçmiş sıfırlandı; takımlar kaldı');
+  ok(stHost.leaderboard.length===0 && stHost.tables.length===0 && stHost.totalCount===0 && stBoard.tables.length===0 && stHost.choiceHistory.length===0 && stHost.savedRounds===0,
+    'Yeni etkinlik: eski takımlar, puan listesi ve geçmiş tamamen boş');
+  const blocked=await emit(players[0].s,'join',{token:players[0].token,name:'Takım 1'});
+  ok(!blocked.ok && blocked.reason==='removed','Eski telefon tokenı yeni etkinlikte reddediliyor');
+  const fresh=await emit(players[0].s,'join',{name:'Yeni Haftanın Takımı'});
+  ok(fresh.ok && fresh.name==='Yeni Haftanın Takımı' && fresh.tableId!==players[0].id,
+    'Aynı telefon yeni takım adı ve yeni kimlikle katılabiliyor');
+  await wait(60);
+  ok(stHost.leaderboard.length===1 && stHost.leaderboard[0].name==='Yeni Haftanın Takımı' && stHost.leaderboard[0].score===0,
+    'Yeni puan listesinde yalnızca bu etkinliğin takımı var');
   const textOpen=await emit(host,'host:open');
   const textResponse=await emit(players[0].s,'submit',{roundId:textOpen.roundId,text:'Orijinal cevap yazma'});
-  ok(textResponse.ok,'Mevcut cevap yazma modu hâlâ çalışıyor');
+  ok(textResponse.ok,'Mevcut cevap yazma modu yeni katılımla hâlâ çalışıyor');
   await emit(host,'host:lockReveal',{roundId:textOpen.roundId});
   await emit(host,'host:next',{roundId:textOpen.roundId});
   await emit(host,'host:setMode',{mode:'buzzer'});

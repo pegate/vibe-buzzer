@@ -139,6 +139,7 @@ const round = {
 const hostTokens = new Set();
 // Host'un sildigi masalarin token'lari; eski telefon geri gelip masayi yeniden kurmasin.
 const revokedTokens = new Set();
+// Eski etkinlik tokenlari yeni etkinlikte isimleri geri getiremez.
 
 // Tamamlanan turlarin kaydi. Puan itirazi olursa ya da sunucu takilirsa
 // elinde yazili kayit kalsin diye tutuluyor; /export ile indirilir.
@@ -578,12 +579,18 @@ io.on("connection", (socket) => {
     if (round.open) return cb && cb({ ok: false, reason: "open", error: "Tur açıkken yeni etkinlik başlatılamaz" });
     if (safeObj(payload).confirm !== "YENI_ETKINLIK")
       return cb && cb({ ok: false, reason: "confirm" });
+    // Her yeni etkinlik yeni katilim demektir: eski takimlar, isimler ve tokenlar
+    // artik gecerli degil. Tek bir sunucu olayiyla butun bagli telefonlari
+    // isim ekranina dondur; cevrimdisi telefonlarin tokenlari da iptal edilir.
+    for (const t of tables.values()) revokedTokens.add(t.token);
+    tables.clear();
     choiceScores.clear(); choiceHistory.length = 0; history.length = 0;
     eventNumber += 1;
     round.id += 1; // eski cevabın gecikmiş ACK'ı yeni etkinliği etkilemesin
     round.open = false; round.revealed = false; round.openedAt = null;
     round.expected = 0; round.page = 0; round.entries = [];
     round.correctChoice = null; round.scored = false; boardView = "round";
+    io.to("players").emit("event:restart", { eventNumber });
     io.emit("round:reset"); broadcast();
     cb && cb({ ok: true, eventNumber });
   }));
