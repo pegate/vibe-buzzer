@@ -3,13 +3,14 @@
 import { chromium } from "playwright";
 import { io } from "socket.io-client";
 import fs from "fs";
+import { fileURLToPath } from "url";
 
 const BASE = process.env.URL || "http://localhost:3000";
 const PIN = process.env.HOST_PIN || "4826";
-const OUT = new URL("./shots/", import.meta.url).pathname;
+const OUT = fileURLToPath(new URL("./shots/", import.meta.url));
 fs.mkdirSync(OUT, { recursive: true });
 
-const EXEC = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const EXEC = process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SMALL = { width: 360, height: 640, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SCREEN = { width: 1280, height: 720 };

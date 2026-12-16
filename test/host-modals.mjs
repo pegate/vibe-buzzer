@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
-const raw=fs.readFileSync(join(root,'public/host.html'),'utf8');
+const raw=fs.readFileSync(join(root,'public/host/index.html'),'utf8');
 const css=fs.readFileSync(join(root,'public/style.css'),'utf8');
 // Tarayıcı ağ istekleri güvenlik politikaları nedeniyle engellense bile arayüz testi yapılabilsin.
 const stub=`<script>

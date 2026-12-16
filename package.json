@@ -3,10 +3,10 @@
   "version": "2.4.2",
   "description": "The Vibe Project - QuizNight (cevap yazma + buzzer + çoktan seçmeli + puanlar)",
   "type": "module",
-  "main": "server.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
     "test": "node test/run-all.mjs",
     "test:restart": "node test/restart-recovery.mjs",
     "test:visual": "node test/visual.mjs",
