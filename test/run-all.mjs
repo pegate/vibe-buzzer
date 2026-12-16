@@ -11,7 +11,7 @@ async function run(suite){
   const port=randomInt(24000,42000);
   const url=`http://127.0.0.1:${port}`;
   const env={...process.env,PORT:String(port),HOST_PIN:'4826',URL:url};
-  const server=spawn(process.execPath,['server.js'],{cwd:root,env,stdio:['ignore','pipe','pipe']});
+  const server=spawn(process.execPath,['src/server.js'],{cwd:root,env,stdio:['ignore','pipe','pipe']});
   let output='';
   server.stdout.on('data',x=>{output+=x.toString()});
   server.stderr.on('data',x=>{output+=x.toString()});
