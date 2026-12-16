@@ -21,4 +21,4 @@ After a fresh `npm ci`, `npm test` passed **34 simulation + 33 hardening + 47 mu
 
 The HTTP smoke test returned `ok` at `/health`, HTTP 200 for `/`, `/host`, `/board`, `/qr`, `/style.css`, and `/logo.png`, and HTTP 403 for `/export` without a host token.
 
-`npm run test:visual` could not execute: the existing script declares `const hs` twice, causing a JavaScript syntax error before browser launch. This is a pre-existing test script issue, not an application failure. `npm run test:restart` was not run because its `test/restart.sh` helper relies on Unix process utilities and a dedicated restartable server; this Windows environment does not provide those prerequisites.
+After repairing the duplicate `hs` declaration, `npm run test:visual` passed all 10 visual checks with Chrome, including player and board visibility and overflow. `npm run test:restart` was not run because its `test/restart.sh` helper relies on Unix process utilities and a dedicated restartable server; this Windows environment does not provide those prerequisites.

@@ -96,7 +96,7 @@ const st = await emit(host, "host:page", { page: 0 });
 for (let i = 0; i < bots.length; i++) {
   await emit(bots[i], "submit", { roundId: 1e9 }); // yanlis tur -> reddedilir, asagida dogrusu
 }
-const hs = await new Promise((res) => { host.once("state", res); host.emit("host:page", { page: 0 }); });
+hs = await new Promise((res) => { host.once("state", res); host.emit("host:page", { page: 0 }); });
 for (let i = 0; i < bots.length; i++) {
   await emit(bots[i], "submit", { roundId: hs.roundId, text: `${botNames[i]} cevabı burada uzunca yazıyor` });
 }
